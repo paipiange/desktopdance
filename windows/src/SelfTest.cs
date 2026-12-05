@@ -212,7 +212,7 @@ namespace DesktopDance
                     {
                         string t = DanceModes.Title(m);
                         if (string.IsNullOrWhiteSpace(t) || !seen.Add(t)) both = false;
-                        if (DanceModes.LogName(m) != (m == DanceMode.Snake ? "列队" : m == DanceMode.Figure ? "打篮球" : m == DanceMode.Groove ? "律动" : "自由")) logStays = false;
+                        if (DanceModes.LogName(m) != "打篮球") logStays = false;
                     }
                 }
                 L.Current = Lang.En;

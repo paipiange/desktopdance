@@ -7,9 +7,9 @@ final class PanelController: NSObject, NSWindowDelegate {
     private let startBtn = NSButton(title: "开始蹦迪", target: nil, action: nil)
     private let pauseBtn = NSButton(title: "暂停", target: nil, action: nil)
     private let restoreBtn = NSButton(title: "恢复桌面", target: nil, action: nil)
-    private let modePop = NSPopUpButton()
+    // private let modePop = NSPopUpButton()   // 模式下拉：只剩「打篮球」一个队形，已注释
     private let motionPop = NSPopUpButton()
-    private let autoChk = NSButton(checkboxWithTitle: "自动切换", target: nil, action: nil)
+    // private let autoChk = NSButton(checkboxWithTitle: "自动切换", target: nil, action: nil)   // 自动切换：已注释
     private let ballPop = NSPopUpButton()
     private let speedSlider = NSSlider(value: 1, minValue: 0.5, maxValue: 2, target: nil, action: nil)
     private let ampSlider = NSSlider(value: 1, minValue: 0.3, maxValue: 2, target: nil, action: nil)
@@ -70,7 +70,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         window.title = T("桌面图标跳舞", "DesktopDance")
         pauseBtn.title = T("暂停", "Pause")
         restoreBtn.title = T("恢复桌面", "Restore")
-        autoChk.title = T("自动切换", "Auto switch")
+        // autoChk.title = T("自动切换", "Auto switch")
         labelChk.title = T("图标名称", "Names")
         sysChk.title = T("跟着电脑正在播放的音乐跳", "Follow the music playing on this Mac")
         hideChk.title = T("截屏 / 录屏时隐藏本窗口", "Hide this window from screenshots / recordings")
@@ -88,21 +88,21 @@ final class PanelController: NSObject, NSWindowDelegate {
         poseCaption.textColor = .labelColor
         poseCaption.preferredMaxLayoutWidth = 298
         poseImage.imageScaling = .scaleProportionallyUpOrDown
-        modePop.removeAllItems()
+        // modePop.removeAllItems()
 
         for (b, sel) in [(startBtn, #selector(onStart)), (pauseBtn, #selector(onPause)), (restoreBtn, #selector(onRestore))] {
             b.target = self; b.action = sel; b.bezelStyle = .rounded
         }
         startBtn.keyEquivalent = "\r"
 
-        for m in DanceMode.allCases { modePop.addItem(withTitle: m.title) }
-        modePop.target = self; modePop.action = #selector(onMode)
+        // for m in DanceMode.allCases { modePop.addItem(withTitle: m.title) }
+        // modePop.target = self; modePop.action = #selector(onMode)
         motionPop.removeAllItems()
         for p in DanceController.MotionPreset.allCases { motionPop.addItem(withTitle: p.title) }
         motionPop.target = self; motionPop.action = #selector(onMotion)
         motionPop.toolTip = T("用哪份动作数据：「打篮球」是运球动作；「AI 姿势秀」按 AI 姿势库的 30 个姿势摆（那份数据没有球）",
                              "Which motion data to use: Basketball is the dribbling clip; AI poses cycles through 30 poses from the AI pose gallery (that data has no ball)")
-        autoChk.target = self; autoChk.action = #selector(onToggles)
+        // autoChk.target = self; autoChk.action = #selector(onToggles)
         ballPop.target = self; ballPop.action = #selector(onBall)
         ballPop.toolTip = T("「打篮球」模式里用哪个图标当篮球", "Which icon plays the ball in Basketball mode")
         reloadBallMenu()
@@ -124,7 +124,7 @@ final class PanelController: NSObject, NSWindowDelegate {
 
         let stack = NSStackView(views: [
             row([startBtn, pauseBtn, restoreBtn]),
-            row([caption(T("模式", "Mode")), modePop, autoChk]),
+            // row([caption(T("模式", "Mode")), modePop, autoChk]),   // 模式下拉已注释（只剩打篮球）
             row([caption(T("动作", "Motion")), motionPop]),
             row([caption(T("篮球", "Ball")), ballPop]),
             sysChk,
@@ -173,9 +173,9 @@ final class PanelController: NSObject, NSWindowDelegate {
         startBtn.isEnabled = st == .idle || st == .paused
         pauseBtn.isEnabled = st == .running
         restoreBtn.isEnabled = st != .idle
-        modePop.selectItem(at: c.mode.rawValue)
+        // modePop.selectItem(at: c.mode.rawValue)
         if motionPop.numberOfItems > c.motionPreset.rawValue { motionPop.selectItem(at: c.motionPreset.rawValue) }
-        autoChk.state = c.autoSwitch ? .on : .off
+        // autoChk.state = c.autoSwitch ? .on : .off
         labelChk.state = c.showLabels ? .on : .off
         sysChk.state = c.useSystemAudio ? .on : .off
         // 滑块以控制器里的值为准（命令行参数可能改过它们）
@@ -308,11 +308,11 @@ final class PanelController: NSObject, NSWindowDelegate {
     @objc private func onStart() { c.start() }
     @objc private func onPause() { c.togglePause() }
     @objc private func onRestore() { c.stop(animated: true) }
-    @objc private func onMode() { if let m = DanceMode(rawValue: modePop.indexOfSelectedItem) { c.mode = m }; refresh() }
+    // @objc private func onMode() { if let m = DanceMode(rawValue: modePop.indexOfSelectedItem) { c.mode = m }; refresh() }
     @objc private func onMotion() { if let p = DanceController.MotionPreset(rawValue: motionPop.indexOfSelectedItem) { c.motionPreset = p }; refresh() }
 
     @objc private func onToggles() {
-        c.autoSwitch = autoChk.state == .on
+        // c.autoSwitch = autoChk.state == .on
         c.showLabels = labelChk.state == .on
         refresh()
     }

@@ -21,7 +21,7 @@ namespace DesktopDance
         readonly Button startBtn = new Button();
         readonly Button pauseBtn = new Button();
         readonly Button restoreBtn = new Button();
-        readonly ComboBox modeBox = new ComboBox();
+        readonly ComboBox motionPop = new ComboBox();
         readonly CheckBox autoChk = new CheckBox();
         readonly ComboBox ballBox = new ComboBox();
         readonly CheckBox sysChk = new CheckBox();
@@ -115,13 +115,13 @@ namespace DesktopDance
             pauseBtn.Click += (s, e) => c.TogglePause();
             restoreBtn.Click += (s, e) => c.Stop(true);
 
-            modeBox.Width = 110;
-            modeBox.Margin = new Thickness(0, 0, 10, 0);
-            modeBox.SelectionChanged += (s, e) =>
+            motionPop.Width = 110;
+            motionPop.Margin = new Thickness(0, 0, 10, 0);
+            motionPop.SelectionChanged += (s, e) =>
             {
                 if (updating) return;
-                int i = modeBox.SelectedIndex;
-                if (i >= 0 && i < DanceModes.All.Length) c.Mode = DanceModes.All[i];
+                int i = motionPop.SelectedIndex;
+                if (i == 0 || i == 1) c.Motion = (MotionPreset)i;
                 Refresh();
             };
             autoChk.VerticalAlignment = VerticalAlignment.Center;
@@ -192,7 +192,7 @@ namespace DesktopDance
 
             var stack = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
             stack.Children.Add(Row(startBtn, pauseBtn, restoreBtn));
-            stack.Children.Add(Row(capMode, modeBox, autoChk));
+            stack.Children.Add(Row(capMode, motionPop));
             stack.Children.Add(Row(capBall, ballBox));
             stack.Children.Add(sysChk);
             stack.Children.Add(SliderRow(capSpeed, speedSlider));
@@ -233,7 +233,7 @@ namespace DesktopDance
                 hideText.Text = L.T("截屏 / 录屏时隐藏本窗口", "Hide this window from screenshots / recordings");
                 hint.Text = L.T("Esc：立刻恢复桌面", "Press Esc to restore instantly");
 
-                capMode.Text = L.T("模式", "Mode");
+                capMode.Text = L.T("动作", "Motion");
                 capBall.Text = L.T("篮球", "Ball");
                 capSpeed.Text = L.T("速度", "Speed");
                 capAmp.Text = L.T("幅度", "Size");
@@ -248,10 +248,11 @@ namespace DesktopDance
                 hideChk.ToolTip = L.T("勾上后，本窗口不会出现在截图和录屏里（跳舞的图标不受影响）",
                                       "When ticked, this window is left out of screenshots and recordings (the dancing icons are not affected)");
 
-                // 模式名换一遍。updating 开着，所以这里的清空 / 重选不会被当成「用户换了模式」
-                modeBox.Items.Clear();
-                foreach (DanceMode m in DanceModes.All) modeBox.Items.Add(DanceModes.Title(m));
-                modeBox.SelectedIndex = Array.IndexOf(DanceModes.All, c.Mode);
+                // 动作下拉：「打篮球」/「AI 姿势秀」。updating 开着，清空 / 重选不会被当成「用户换了动作」。
+                motionPop.Items.Clear();
+                motionPop.Items.Add(L.T("打篮球", "Basketball"));
+                motionPop.Items.Add(L.T("AI 姿势秀", "AI poses"));
+                motionPop.SelectedIndex = (int)c.Motion;
                 langBox.SelectedIndex = zh ? 0 : 1;
             }
             finally { updating = false; }
@@ -289,7 +290,7 @@ namespace DesktopDance
         public TestHandles SelfTestHandles() => new TestHandles
         {
             Start = startBtn, Pause = pauseBtn, Restore = restoreBtn,
-            Mode = modeBox, Ball = ballBox, Language = langBox,
+            Mode = motionPop, Ball = ballBox, Language = langBox,
             Auto = autoChk, FollowMusic = sysChk, Names = labelChk, Hide = hideChk,
             Speed = speedSlider, Amp = ampSlider, Count = countSlider,
             CountLabel = countLabel, Status = status,
@@ -326,7 +327,7 @@ namespace DesktopDance
                 startBtn.IsEnabled = st == DanceState.Idle || st == DanceState.Paused;
                 pauseBtn.IsEnabled = st == DanceState.Running;
                 restoreBtn.IsEnabled = st != DanceState.Idle;
-                modeBox.SelectedIndex = Array.IndexOf(DanceModes.All, c.Mode);
+                motionPop.SelectedIndex = (int)c.Motion;
                 autoChk.IsChecked = c.AutoSwitch;
                 labelChk.IsChecked = c.ShowLabels;
                 sysChk.IsChecked = c.UseSystemAudio;

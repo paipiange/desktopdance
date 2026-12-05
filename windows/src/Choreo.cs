@@ -3,21 +3,22 @@ using System.Collections.Generic;
 
 namespace DesktopDance
 {
-    public enum DanceMode { Snake = 0, Figure = 1, Groove = 2, Free = 3 }
+    // 只保留「打篮球」一个队形模式；列队/律动/自由已注释（需要时取消注释即可恢复）。
+    public enum DanceMode { /* Snake = 0, */ Figure = 1 /* , Groove = 2, Free = 3 */ }
 
     public static class DanceModes
     {
-        public static readonly DanceMode[] All = { DanceMode.Snake, DanceMode.Figure, DanceMode.Groove, DanceMode.Free };
+        public static readonly DanceMode[] All = { DanceMode.Figure };
 
         /// <summary>给用户看的模式名，跟着界面语言走（英文和 Mac 版一致）。</summary>
         public static string Title(DanceMode m)
         {
             switch (m)
             {
-                case DanceMode.Snake: return L.T("列队", "Line");
+                // case DanceMode.Snake: return L.T("列队", "Line");
                 case DanceMode.Figure: return L.T("打篮球", "Basketball");
-                case DanceMode.Groove: return L.T("律动", "Groove");
-                default: return L.T("自由", "Free");
+                // case DanceMode.Groove: return L.T("律动", "Groove");
+                default: return L.T("打篮球", "Basketball");
             }
         }
 
@@ -26,10 +27,10 @@ namespace DesktopDance
         {
             switch (m)
             {
-                case DanceMode.Snake: return "列队";
+                // case DanceMode.Snake: return "列队";
                 case DanceMode.Figure: return "打篮球";
-                case DanceMode.Groove: return "律动";
-                default: return "自由";
+                // case DanceMode.Groove: return "律动";
+                default: return "打篮球";
             }
         }
 
@@ -38,9 +39,9 @@ namespace DesktopDance
         {
             switch (m)
             {
-                case DanceMode.Snake: return 44;
+                // case DanceMode.Snake: return 44;
                 case DanceMode.Figure: return 32;
-                default: return 16;
+                default: return 32;
             }
         }
     }
@@ -69,7 +70,7 @@ namespace DesktopDance
         public bool GrooveUsesHomes = true;         // 律动模式：全屏时在原位跳，竖屏时排进舞台
         public int BallIndex;                       // 打篮球模式里哪个图标当篮球
         public double GridW = 76, GridH = 100;      // 桌面网格一格多大（律动模式用它分奇偶格）
-        public DanceMode Mode { get; private set; } = DanceMode.Snake;
+        public DanceMode Mode { get; private set; } = DanceMode.Figure;
 
         /// <summary>动作数据。有它就照着它跳；没有就用手写动作。</summary>
         public MotionClip? Clip
@@ -126,14 +127,14 @@ namespace DesktopDance
             if (n <= 0) return Array.Empty<Pose>();
             switch (Mode)
             {
-                case DanceMode.Snake: return Snake(n, tempo);
+                // case DanceMode.Snake: return Snake(n, tempo);
                 case DanceMode.Figure: return Figure(n, tempo);
-                case DanceMode.Groove: return Groove(n, tempo);
-                default: return Free(n, tempo);
+                // case DanceMode.Groove: return Groove(n, tempo);
+                default: return Figure(n, tempo);
             }
         }
 
-        // ---------- 列队：一小列 → 拉长 → S 形 ⇄ Y 形，波浪沿队伍传递 ----------
+        /* ---------- 列队：已注释（只保留打篮球）----------
 
         Pose[] Snake(int n, Tempo T)
         {
@@ -216,6 +217,7 @@ namespace DesktopDance
             }
             return result;
         }
+        */
 
         // ---------- 打篮球：图标拼成小人，完全照动作数据走，不在鼓点上做任何瞬间变化 ----------
 
@@ -588,7 +590,7 @@ namespace DesktopDance
             };
         }
 
-        // ---------- 律动：原地压扁、回弹、左右摇摆 ----------
+        /* ---------- 律动：已注释（只保留打篮球）----------
 
         Vec[] GrooveSpots(int n, out int cols)
         {
@@ -636,8 +638,9 @@ namespace DesktopDance
             }
             return result;
         }
+        */
 
-        // ---------- 自由：聚在中央顺时针流动，鼓点一响向外弹开，再弹性收回 ----------
+        /* ---------- 自由：已注释（只保留打篮球）----------
 
         Pose[] Free(int n, Tempo T)
         {
@@ -678,5 +681,6 @@ namespace DesktopDance
             }
             return result;
         }
+        */
     }
 }

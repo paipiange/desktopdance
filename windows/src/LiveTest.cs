@@ -142,7 +142,7 @@ namespace DesktopDance
             }
 
             await RowMode();
-            await RowAutoSwitch();
+            // await RowAutoSwitch();   // 自动切换测试已注释（只剩一个模式）
             await RowBall();
             await RowFollowMusicSpeedAmp();
             await RowCount();
@@ -274,6 +274,7 @@ namespace DesktopDance
             rep.Check(c.Mode == DanceMode.Figure, "「模式」选回「打篮球」：后台换回来了");
         }
 
+        /* 自动切换：只剩「打篮球」一个模式，已注释
         async Task RowAutoSwitch()
         {
             rep.Line("-- 自动切换 --");
@@ -291,6 +292,7 @@ namespace DesktopDance
             ui.Mode.SelectedIndex = Array.IndexOf(DanceModes.All, DanceMode.Figure);
             await Task.Delay(1200);
         }
+        */
 
         async Task RowBall()
         {
@@ -374,8 +376,7 @@ namespace DesktopDance
             ui.Speed.Value = 1;
 
             rep.Line("-- 幅度 --");
-            ui.Mode.SelectedIndex = Array.IndexOf(DanceModes.All, DanceMode.Groove);
-            await Task.Delay(1800);
+            // 律动模式已注释，幅度测试直接在当前「打篮球」模式量
             ui.Amp.Value = 0.3;
             await Task.Delay(500);
             double m1 = await Motion(2.5);

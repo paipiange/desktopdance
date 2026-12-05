@@ -144,6 +144,7 @@ namespace DesktopDance
         public static string LogFile => Path.Combine(Dir, "desktop-dance.log");
         public static string SettingsFile => Path.Combine(Dir, "settings.json");
         public static string MotionOverride => Path.Combine(Dir, "basketball-motion.json");
+        public static string PoseMotion => Path.Combine(Dir, "pose-dance-motion.json");
     }
 
     public static class Log

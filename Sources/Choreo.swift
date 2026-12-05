@@ -1,33 +1,34 @@
 import AppKit
 
+// 只保留「打篮球」一个队形模式；列队/律动/自由已注释（需要时取消注释即可恢复）。
 enum DanceMode: Int, CaseIterable {
-    case snake, figure, groove, free
+    case figure // , snake, groove, free
 
     var title: String {
         switch self {
-        case .snake: return T("列队", "Line")
+        // case .snake: return T("列队", "Line")
         case .figure: return T("打篮球", "Basketball")
-        case .groove: return T("律动", "Groove")
-        case .free: return T("自由", "Free")
+        // case .groove: return T("律动", "Groove")
+        // case .free: return T("自由", "Free")
         }
     }
 
     /// 自动切换时每个模式停留多少拍。
     var autoBeats: Double {
         switch self {
-        case .snake: return 44
+        // case .snake: return 44
         case .figure: return 32
-        case .groove: return 16
-        case .free: return 16
+        // case .groove: return 16
+        // case .free: return 16
         }
     }
 
     static func named(_ s: String) -> DanceMode? {
         switch s.lowercased() {
-        case "snake", "列队": return .snake
+        // case "snake", "列队": return .snake
         case "figure", "打篮球", "basketball": return .figure
-        case "groove", "律动": return .groove
-        case "free", "自由": return .free
+        // case "groove", "律动": return .groove
+        // case "free", "自由": return .free
         default: return nil
         }
     }
@@ -51,7 +52,7 @@ final class Choreographer {
     var homes: [CGPoint] = []          // 每个图标的原位
     var grooveUsesHomes = true         // 律动模式：全屏时在原位跳，竖屏时排进舞台
     var ballIndex = 0                  // 打篮球模式里哪个图标当篮球
-    private(set) var mode: DanceMode = .snake
+    private(set) var mode: DanceMode = .figure
     private var modeBeat0: Double = 0
 
     // 自由模式的弹簧状态
@@ -78,14 +79,14 @@ final class Choreographer {
     func poses(n: Int, tempo: Tempo) -> [Pose] {
         guard n > 0 else { return [] }
         switch mode {
-        case .snake: return snake(n, tempo)
+        // case .snake: return snake(n, tempo)
         case .figure: return figure(n, tempo)
-        case .groove: return groove(n, tempo)
-        case .free: return free(n, tempo)
+        // case .groove: return groove(n, tempo)
+        // case .free: return free(n, tempo)
         }
     }
 
-    // MARK: - 列队：一小列 → 拉长 → S 形 ⇄ Y 形，波浪沿队伍传递
+    /* MARK: - 列队：已注释（只保留打篮球）
 
     private func snake(_ n: Int, _ T: Tempo) -> [Pose] {
         let s = stage
@@ -162,6 +163,7 @@ final class Choreographer {
         }
         return out
     }
+    */
 
     // MARK: - 打篮球：图标拼成小人，运球 → 过头抛球 → 左右靠，再换另一只手
 
@@ -484,7 +486,7 @@ final class Choreographer {
                         ball: ball, lean: th)
     }
 
-    // MARK: - 律动：原地压扁、回弹、左右摇摆
+    /* MARK: - 律动：已注释（只保留打篮球）
 
     private func grooveSpots(_ n: Int) -> (pts: [CGPoint], cols: Int) {
         if grooveUsesHomes && homes.count >= n { return (Array(homes.prefix(n)), 0) }
@@ -525,8 +527,9 @@ final class Choreographer {
         }
         return out
     }
+    */
 
-    // MARK: - 自由：聚在中央顺时针流动，鼓点一响向外弹开，再弹性收回
+    /* MARK: - 自由：已注释（只保留打篮球）
 
     private func free(_ n: Int, _ T: Tempo) -> [Pose] {
         let s = stage
@@ -561,4 +564,5 @@ final class Choreographer {
         }
         return out
     }
+    */
 }

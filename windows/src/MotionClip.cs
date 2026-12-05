@@ -75,6 +75,28 @@ namespace DesktopDance
             catch (Exception ex) { Log.Write("读内置动作数据失败：" + ex.Message); return null; }
         }
 
+        /// <summary>「AI 姿势秀」的动作数据：先找 %LocalAppData%\DesktopDance\pose-dance-motion.json，没有就用 exe 内置的。</summary>
+        public static MotionClip? LoadPose()
+        {
+            try
+            {
+                if (File.Exists(AppPaths.PoseMotion))
+                {
+                    using var fs = File.OpenRead(AppPaths.PoseMotion);
+                    var c = TryParse(fs, "外部文件 " + AppPaths.PoseMotion);
+                    if (c != null) return c;
+                }
+            }
+            catch (Exception ex) { Log.Write("读外部姿势数据失败：" + ex.Message); }
+            try
+            {
+                using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("pose-dance-motion.json");
+                if (s == null) { Log.Write("exe 里没有找到姿势数据"); return null; }
+                return TryParse(s, "内置姿势数据");
+            }
+            catch (Exception ex) { Log.Write("读内置姿势数据失败：" + ex.Message); return null; }
+        }
+
         public static MotionClip? TryParse(Stream stream, string what)
         {
             try

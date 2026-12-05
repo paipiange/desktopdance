@@ -9,6 +9,9 @@ namespace DesktopDance
 {
     public enum DanceState { Idle, Preparing, Running, Paused, Stopping }
 
+    /// <summary>用哪份动作数据：「打篮球」= 内置运球；「AI 姿势秀」= 30 个 AI 姿势。</summary>
+    public enum MotionPreset { Basket = 0, Pose = 1 }
+
     /// <summary>在一个单独的 STA 线程上跑一段活（读桌面要用 COM，不能卡住界面）。</summary>
     public static class StaWorker
     {
@@ -45,12 +48,39 @@ namespace DesktopDance
 
         // ---- 设置（控制窗口直接改这些）----
         DanceMode mode = DanceMode.Figure;
+        MotionPreset motionPreset = MotionPreset.Basket;
         bool portrait, showGuide = true, showLabels = true, autoSwitch, useSystemAudio = true;
         double amp = 1;
         int targetCount = 48;
         string ballName = "";
 
         public DanceMode Mode { get => mode; set { if (mode != value) { mode = value; ModeChanged(); } } }
+
+        /// <summary>用哪份动作数据（打篮球 / AI 姿势秀）。跳舞途中切换会立即换片并从头开始。</summary>
+        public MotionPreset Motion
+        {
+            get => motionPreset;
+            set
+            {
+                if (motionPreset == value) return;
+                motionPreset = value;
+                if (IsActive) SwitchClip();
+            }
+        }
+
+        /// <summary>这次该用哪份动作数据。</summary>
+        MotionClip? ResolvedClip() =>
+            motionPreset == MotionPreset.Pose ? MotionClip.LoadPose() : MotionClip.LoadDefault();
+
+        /// <summary>换一份动作数据：重置播放进度，从头开始摆。</summary>
+        void SwitchClip()
+        {
+            choreo.Clip = ResolvedClip();
+            choreo.SetMode(mode, clock.Beat, Dancing(lastPoses));
+            modeStartBeat = clock.Beat;
+            BeginTransition(lastPoses, 0.7, 0.25);
+            Changed?.Invoke();
+        }
         public bool Portrait { get => portrait; set { if (portrait != value) { portrait = value; LayoutStage(true); } } }
         public bool ShowGuide { get => showGuide; set { if (showGuide != value) { showGuide = value; LayoutStage(false); } } }
         public bool ShowLabels { get => showLabels; set { if (showLabels != value) { showLabels = value; RefreshLabels(); } } }
@@ -302,7 +332,7 @@ namespace DesktopDance
             choreo.IconSize = res.IconDip;
             choreo.GridW = res.CellW;
             choreo.GridH = res.CellH;
-            choreo.Clip = MotionClip.LoadDefault();
+            choreo.Clip = ResolvedClip();
             UpdateBall();
             LayoutStage(false);
             if (!reload)

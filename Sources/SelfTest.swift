@@ -168,10 +168,10 @@ enum SelfTest {
         print("items: \(items.count) (desktop \(loaded.desktopCount))")
 
         let plans: [(DanceMode, [Double])] = [
-            (.snake, [2, 7, 14, 30]),
+            // (.snake, [2, 7, 14, 30]),   // 列队已注释
             (.figure, [0.5, 5.0, 6.5, 9.0]),
-            (.groove, [0.5, 1.02, 2.5, 3.02]),
-            (.free, [0.03, 0.5, 2.03, 3.6]),
+            // (.groove, [0.5, 1.02, 2.5, 3.02]),   // 律动已注释
+            // (.free, [0.03, 0.5, 2.03, 3.6]),     // 自由已注释
         ]
         for portrait in [false, true] {
             for (mode, beats) in plans {
