@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let n = arg("--count").flatMap(Int.init) { controller.targetCount = n }
         if let b = arg("--ball") { controller.ballName = b }
         if let m = arg("--motion") { controller.motionURL = URL(fileURLWithPath: m) }
+        if flag("--pose") { controller.motionPreset = .pose }     // 自测用：改用 AI 姿势秀的数据
 
         panel.window.makeKeyAndOrderFront(nil)
         if !flag("--background") { NSApp.activate(ignoringOtherApps: true) }
@@ -128,6 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     case "portrait": c.portrait = true
                     case "full": c.portrait = false
                     case "mode": if kv.count > 1, let m = DanceMode.named(kv[1]) { c.mode = m }
+                    case "motion": if kv.count > 1 { c.motionPreset = kv[1] == "pose" ? .pose : .basket }
                     case "count": if kv.count > 1, let n = Int(kv[1]) { c.targetCount = n }
                     case "amp": if kv.count > 1, let v = Double(kv[1]) { c.amp = v }
                     case "speed": if kv.count > 1, let v = Double(kv[1]) { c.speed = v }

@@ -120,6 +120,7 @@ More detail follows, for people who want to know what every control does or want
 | --- | --- |
 | Start / Pause / Restore | Start, pause, or send the icons back and remove the stage |
 | Mode | Basketball (default), Line, Groove, Free; tick **Auto switch** to cycle through them |
+| Motion | Which motion data to use: **Basketball** is the built-in dribbling clip; **AI poses** follows the 30 poses from [ai-pose-gallery-zh](https://github.com/paipiange/ai-pose-gallery-zh) (standing → crouching → kneeling, about 65 s per loop). Switching while dancing swaps the clip and restarts it immediately; the current pose name and its line-art thumbnail are shown below |
 | Ball | Which icon plays the basketball in Basketball mode (changes immediately). Default is the first app icon (on Windows: the first icon). The menu lists the icons taking part on your own computer (your desktop files and your installed apps), so everyone sees a different list |
 | Follow the music playing on this Mac (Windows: …on this PC) | On by default; when off or silent, it dances to a built-in 120 BPM beat |
 | Speed / Size / Number | Speed, how big the moves are, and the number of icons (after you let go, the icons regroup with the new number). In Basketball mode, Size is how exaggerated the moves are: the default position is the original motion, higher swings the limbs wider (the figure shrinks a little so nothing leaves the frame) |

@@ -8,6 +8,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     private let pauseBtn = NSButton(title: "暂停", target: nil, action: nil)
     private let restoreBtn = NSButton(title: "恢复桌面", target: nil, action: nil)
     private let modePop = NSPopUpButton()
+    private let motionPop = NSPopUpButton()
     private let autoChk = NSButton(checkboxWithTitle: "自动切换", target: nil, action: nil)
     private let ballPop = NSPopUpButton()
     private let speedSlider = NSSlider(value: 1, minValue: 0.5, maxValue: 2, target: nil, action: nil)
@@ -96,6 +97,11 @@ final class PanelController: NSObject, NSWindowDelegate {
 
         for m in DanceMode.allCases { modePop.addItem(withTitle: m.title) }
         modePop.target = self; modePop.action = #selector(onMode)
+        motionPop.removeAllItems()
+        for p in DanceController.MotionPreset.allCases { motionPop.addItem(withTitle: p.title) }
+        motionPop.target = self; motionPop.action = #selector(onMotion)
+        motionPop.toolTip = T("用哪份动作数据：「打篮球」是运球动作；「AI 姿势秀」按 AI 姿势库的 30 个姿势摆（那份数据没有球）",
+                             "Which motion data to use: Basketball is the dribbling clip; AI poses cycles through 30 poses from the AI pose gallery (that data has no ball)")
         autoChk.target = self; autoChk.action = #selector(onToggles)
         ballPop.target = self; ballPop.action = #selector(onBall)
         ballPop.toolTip = T("「打篮球」模式里用哪个图标当篮球", "Which icon plays the ball in Basketball mode")
@@ -119,6 +125,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         let stack = NSStackView(views: [
             row([startBtn, pauseBtn, restoreBtn]),
             row([caption(T("模式", "Mode")), modePop, autoChk]),
+            row([caption(T("动作", "Motion")), motionPop]),
             row([caption(T("篮球", "Ball")), ballPop]),
             sysChk,
             row([caption(T("速度", "Speed")), speedSlider]),
@@ -167,6 +174,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         pauseBtn.isEnabled = st == .running
         restoreBtn.isEnabled = st != .idle
         modePop.selectItem(at: c.mode.rawValue)
+        if motionPop.numberOfItems > c.motionPreset.rawValue { motionPop.selectItem(at: c.motionPreset.rawValue) }
         autoChk.state = c.autoSwitch ? .on : .off
         labelChk.state = c.showLabels ? .on : .off
         sysChk.state = c.useSystemAudio ? .on : .off
@@ -181,17 +189,24 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     /// 更新姿势预览：当前姿势名 + 对应的 ai-pose-gallery 线稿缩略图。
     private func refreshPosePreview() {
-        let name = c.currentPoseName
+        // 只在跳舞（或暂停）时显示当前姿势；停下后回到占位文字，
+        // 不然会让人以为程序还停在那个姿势上。
+        let idx = c.isActive ? c.currentPoseIndex : -1
+        let name = c.isActive ? c.currentPoseName : ""
         poseCaption.stringValue = name.isEmpty ? T("（当前姿势预览）", "(current pose preview)") : name
-        let idx = c.currentPoseIndex
         poseImage.image = (idx >= 0 && idx < c.poseCount) ? loadPoseThumb(index: idx) : nil
     }
 
+    private var thumbCache: [Int: NSImage] = [:]
+
     /// 按姿势索引读取嵌进 app 的线稿缩略图（build 时拷进 Resources/pose-thumbs/）。
     private func loadPoseThumb(index: Int) -> NSImage? {
+        if let cached = thumbCache[index] { return cached }
         let name = String(format: "pose_%02d", index)
-        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "pose-thumbs") else { return nil }
-        return NSImage(contentsOf: url)
+        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "pose-thumbs"),
+              let img = NSImage(contentsOf: url) else { return nil }
+        thumbCache[index] = img
+        return img
     }
 
     /// 「关于」：灵感来源、版本、仓库地址。
@@ -294,6 +309,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     @objc private func onPause() { c.togglePause() }
     @objc private func onRestore() { c.stop(animated: true) }
     @objc private func onMode() { if let m = DanceMode(rawValue: modePop.indexOfSelectedItem) { c.mode = m }; refresh() }
+    @objc private func onMotion() { if let p = DanceController.MotionPreset(rawValue: motionPop.indexOfSelectedItem) { c.motionPreset = p }; refresh() }
 
     @objc private func onToggles() {
         c.autoSwitch = autoChk.state == .on

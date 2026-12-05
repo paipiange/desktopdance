@@ -29,6 +29,8 @@ cp lyrics/placeholder.lrc "$APP/Contents/Resources/" 2>/dev/null || true
 cp AppIcon.icns "$APP/Contents/Resources/" 2>/dev/null || true
 # 打篮球的动作数据（用 --extract-pose 从参考视频里提取）
 cp motion/basketball-motion.json "$APP/Contents/Resources/" 2>/dev/null || true
+# AI 姿势秀的动作数据（30 个姿势，控制窗口的「动作」下拉切到它时用）
+cp pose-dance-motion.json "$APP/Contents/Resources/" 2>/dev/null || true
 # 姿势预览缩略图（ai-pose-gallery 线稿图，控制窗口显示「当前姿势」用）
 cp -R pose-motion/thumbs "$APP/Contents/Resources/pose-thumbs/" 2>/dev/null || true
 

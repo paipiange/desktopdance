@@ -18,8 +18,10 @@ TRANS = 20      # 姿势间过渡帧数（约 0.67 秒）
 
 def vlm_to_vision(x, y):
     # VLM: 左上原点, y向下, x相对宽, y相对高
-    # Vision: 左下原点, y向上, x/y 相对长边(高)
-    return x * ASPECT, 1.0 - y
+    # 输出格式跟 MotionExtractor（--extract-pose）一致：x 仍是「相对宽」，y 翻转成「相对高」。
+    # 宽高比由文件里的 aspect 字段表示，读的时候由程序自己乘上；
+    # 这里不能再乘一次，否则 x 会被压缩成 0.75 倍，小人看起来比参考图瘦一圈。
+    return x, 1.0 - y
 
 def smoothstep(t):
     return t * t * (3.0 - 2.0 * t)

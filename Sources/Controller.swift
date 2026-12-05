@@ -75,6 +75,9 @@ final class DanceController: NSObject {
     private var transStagger: Double = 0
     private var frames = 0
     private var fpsStamp: Double = 0
+    /// 上一次通知面板的姿势序号。姿势换了才叫 onChange，控制窗口的「当前姿势」才会跟着变
+    /// （否则面板只在 fps 变化时刷新，姿势名和缩略图会一直停在第一个姿势上）。
+    private var notifiedPoseIndex = -1
 
     var isActive: Bool { state == .running || state == .paused }
     var audioDebug: String { analyzer.debugSummary(now: CACurrentMediaTime()) + " locked=\(clock.locked)" + String(format: " tempoRate=%.3f", tempoRate) }
@@ -88,6 +91,51 @@ final class DanceController: NSObject {
     var poseCount: Int { choreo.poseCount }
     /// 当前姿势的关节（供控制窗口画预览骨架）。
     var currentPoseJoints: [CGPoint]? { choreo.currentPoseJoints }
+
+    /// 用哪份动作数据。
+    /// 「打篮球」= 内置运球动作（支持目录里放的同名文件优先）；
+    /// 「AI 姿势秀」= 随 app 打包的 pose-dance-motion.json（30 个姿势，没有球）。
+    enum MotionPreset: Int, CaseIterable {
+        case basket, pose
+
+        var title: String {
+            switch self {
+            case .basket: return T("打篮球", "Basketball")
+            case .pose: return T("AI 姿势秀", "AI poses")
+            }
+        }
+    }
+
+    var motionPreset: MotionPreset = MotionPreset(rawValue: UserDefaults.standard.integer(forKey: "motionPreset")) ?? .basket {
+        didSet {
+            guard oldValue != motionPreset else { return }
+            UserDefaults.standard.set(motionPreset.rawValue, forKey: "motionPreset")
+            if isActive { switchClip() }             // 跳舞途中换：立刻换一份，从头开始摆
+        }
+    }
+
+    /// 这次该用哪份动作数据：命令行 --motion 指定的优先，其次看「动作」下拉的选择。
+    private var resolvedClip: MotionClip? {
+        if let u = motionURL, let c = MotionClip(url: u) { return c }
+        switch motionPreset {
+        case .basket:
+            return MotionClip.loadDefault()
+        case .pose:
+            if let u = Bundle.main.url(forResource: "pose-dance-motion", withExtension: "json"), let c = MotionClip(url: u) {
+                return c
+            }
+            return MotionClip.loadDefault()          // 没打包进这份数据时退回运球动作
+        }
+    }
+
+    private func switchClip() {
+        choreo.clip = resolvedClip
+        notifiedPoseIndex = -1
+        choreo.setMode(mode, beat: clock.beat, current: lastPoses)   // 重置播放进度和打篮球的初始状态
+        modeStartBeat = clock.beat
+        beginTransition(from: lastPoses, dur: 0.7, stagger: 0.25)
+        onChange?()
+    }
 
     // MARK: - 开始
 
@@ -225,7 +273,7 @@ final class DanceController: NSObject {
         choreo.homes = items.map { $0.home }
         choreo.amp = F(amp)
         choreo.iconSize = ItemLoader.iconPoints
-        choreo.clip = motionURL.flatMap { MotionClip(url: $0) } ?? MotionClip.loadDefault()
+        choreo.clip = resolvedClip
         updateBall()
         layoutStage(animated: false)
         clock.reset()
@@ -256,7 +304,7 @@ final class DanceController: NSObject {
         state = .running
         startAudio()
         if reloadPending || reloadForced || loadedTarget != targetCount { reloadPending = false; scheduleReload() }
-        dlog("打篮球动作：\(choreo.clip == nil ? "手写动作（没有动作数据）" : "动作数据 \(String(format: "%.1f", choreo.clip!.duration)) 秒")")
+        dlog("动作数据：\(motionPreset.title) · \(choreo.clip == nil ? "手写动作（没有动作数据）" : "\(String(format: "%.1f", choreo.clip!.duration)) 秒")")
         dlog("开始：跳舞 \(items.count) 个，留在原位 \(bystanders.count) 个；桌面图标 \(desktopCount) 个，补位 \(guestCount) 个，模式 \(mode.title)，遮罩 \(curtainSource?.rawValue ?? "无（桌面为空，直接透明）")")
     }
 
@@ -325,6 +373,7 @@ final class DanceController: NSObject {
         lastPoses = []
         transFrom = nil
         fps = 0
+        notifiedPoseIndex = -1
         note = ""
         state = .idle
         dlog("已恢复桌面")
@@ -511,6 +560,10 @@ final class DanceController: NSObject {
             }
             poses = choreo.poses(n: items.count, tempo: Tempo(beat: clock.beat, dBeat: dBeat, dt: dt,
                                                               energy: clock.energy, pulse: clock.pulse))
+            if choreo.currentPoseIndex != notifiedPoseIndex {
+                notifiedPoseIndex = choreo.currentPoseIndex
+                onChange?()          // 姿势变了：控制窗口的姿势名和缩略图要换一张
+            }
             if showLyrics {
                 let t = player.currentTime ?? danceTime.truncatingRemainder(dividingBy: max(lyrics.loopLength, 1))
                 wc.layers.setLyric(lyrics.text(at: t), fontSize: portrait ? 30 : 38, animated: true)
