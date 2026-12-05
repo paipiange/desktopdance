@@ -4,6 +4,8 @@ import AppKit
 enum Updater {
     static let repo = "paipiange/desktopdance"
     static let releasesURL = URL(string: "https://github.com/\(repo)/releases")!
+    /// 官网下载页（控制窗口顶部会显示，可点开也可复制），跟 Windows 版同一个地址。
+    static let websiteURL = URL(string: "https://paipiange.com/software/desktopdance.html")!
 
     /// 当前程序版本（Info.plist 的 CFBundleShortVersionString）。
     static var currentVersion: String {

@@ -132,6 +132,7 @@ More detail follows, for people who want to know what every control does or want
 | Speed / Size / Number | Speed, how big the moves are, and the number of icons (after you let go, the icons regroup with the new number). In Basketball mode, Size is how exaggerated the moves are: the default position is the original motion, higher swings the limbs wider (the figure shrinks a little so nothing leaves the frame) |
 | Names | Show icon names under the icons. Turn it off for cleaner recordings |
 | Hide this window from screenshots / recordings | Keeps the control window out of screenshots and screen recordings (verified with the system screenshot tool; some third-party recorders may ignore this setting) |
+| Download / update (top of the window) | Two addresses — this repository's downloads and the website — each with a **Copy** button next to it. Click the address to open it in your browser |
 | Language | English or Chinese. Follows the system language the first time and remembers your choice |
 
 **Restore at any time: press `Esc`.** You can also click **Restore** or close the control window (on Mac, `Command+Q` works too).

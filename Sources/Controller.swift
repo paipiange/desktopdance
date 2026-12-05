@@ -104,9 +104,17 @@ final class DanceController: NSObject {
             case .pose: return T("AI 姿势秀", "AI poses")
             }
         }
+
+        /// 下拉里的显示顺序（和枚举值无关）：AI 姿势秀在前，打篮球在后。想再调顺序只改这一行。
+        static let motionOrder: [MotionPreset] = [.pose, .basket]
     }
 
-    var motionPreset: MotionPreset = MotionPreset(rawValue: UserDefaults.standard.integer(forKey: "motionPreset")) ?? .basket {
+    /// 默认「AI 姿势秀」（和 Windows 版一致）；存过选择就按存的来。
+    var motionPreset: MotionPreset = {
+        if let v = UserDefaults.standard.object(forKey: "motionPreset") as? Int,
+           let p = MotionPreset(rawValue: v) { return p }
+        return .pose
+    }() {
         didSet {
             guard oldValue != motionPreset else { return }
             UserDefaults.standard.set(motionPreset.rawValue, forKey: "motionPreset")
@@ -306,6 +314,37 @@ final class DanceController: NSObject {
         if reloadPending || reloadForced || loadedTarget != targetCount { reloadPending = false; scheduleReload() }
         dlog("动作数据：\(motionPreset.title) · \(choreo.clip == nil ? "手写动作（没有动作数据）" : "\(String(format: "%.1f", choreo.clip!.duration)) 秒")")
         dlog("开始：跳舞 \(items.count) 个，留在原位 \(bystanders.count) 个；桌面图标 \(desktopCount) 个，补位 \(guestCount) 个，模式 \(mode.title)，遮罩 \(curtainSource?.rawValue ?? "无（桌面为空，直接透明）")")
+    }
+
+    // MARK: - 「更新图标」
+
+    /// 「更新图标」：重新读一遍桌面上现在有哪些图标（新加的带上，删掉的去掉）。
+    /// 跳舞中：马上换上新的一批，节拍不中断；暂停中：记下来，继续跳的时候换；
+    /// 没在跳：只重新数一遍桌面图标、刷新篮球下拉（下次开始本来就会重新读）。
+    func refreshIcons() {
+        switch state {
+        case .preparing, .stopping:
+            return                       // 正在读 / 正在回原位：等它收完，别插队
+        case .running:
+            reloadForced = true
+            scheduleReload()
+            dlog("更新图标：重新读取桌面，马上换上新的一批")
+            onChange?()
+        case .paused:
+            reloadForced = true
+            note = T("已记下：点「继续」时换成最新的图标", "Noted: the newest icons are used when you resume")
+            dlog("更新图标：暂停中，继续跳时生效")
+            onChange?()
+        case .idle:
+            countDesktopIcons()
+            dlog("更新图标：重新数一遍桌面图标")
+            onChange?()
+        }
+    }
+
+    /// 空闲时只数一遍桌面上有几个图标（不读缩略图、不动舞台），供面板显示「现在桌面 N 个图标」。
+    func countDesktopIcons() {
+        desktopCount = min(ItemLoader.desktopEntries().count, ItemLoader.maxDesktopItems)
     }
 
     // MARK: - 暂停 / 停止 / 紧急恢复

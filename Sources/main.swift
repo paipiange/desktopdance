@@ -94,6 +94,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        if let p = arg("--dump-panel") {
+            // 自测用：把控制窗口画成一张 PNG，看布局有没有挤到一起
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                let ok = self?.panel.dump(to: p) ?? false
+                dlog("控制窗口导出 \(p) \(ok ? "成功" : "失败")")
+            }
+        }
         if let spec = arg("--dump-stage") {
             for part in spec.split(separator: ",") {
                 let kv = part.split(separator: "@")
@@ -135,6 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     case "speed": if kv.count > 1, let v = Double(kv[1]) { c.speed = v }
                     case "sys": if kv.count > 1 { c.useSystemAudio = kv[1] == "on" }
                     case "ball": c.ballName = kv.count > 1 ? kv[1] : ""
+                    case "refresh": c.refreshIcons()
                     case "lang": if kv.count > 1, let l = Lang(rawValue: kv[1]) { self?.panel.setLanguage(l) }
                     default: break
                     }

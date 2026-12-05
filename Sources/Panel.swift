@@ -26,6 +26,15 @@ final class PanelController: NSObject, NSWindowDelegate {
     private let poseImage = NSImageView()
     private let aboutBtn = NSButton(title: "关于", target: nil, action: nil)
     private let updateBtn = NSButton(title: "更新", target: nil, action: nil)
+    // 顶部的下载 / 更新地址：点地址用浏览器打开，右边的「复制」把完整地址放进剪贴板
+    private let linkCap = NSTextField(labelWithString: "")
+    private let linkGithub = NSButton(title: "", target: nil, action: nil)
+    private let linkSite = NSButton(title: "", target: nil, action: nil)
+    private let copyGithub = NSButton(title: "", target: nil, action: nil)
+    private let copySite = NSButton(title: "", target: nil, action: nil)
+    // 「更新图标」：桌面上新增 / 删除了图标后，点一下按最新的重读一遍
+    private let refreshBtn = NSButton(title: "更新图标", target: nil, action: nil)
+    private let iconNote = NSTextField(labelWithString: "")
     /// 换了语言之后要做的事（菜单栏也要跟着换）
     var onLanguageChange: (() -> Void)?
 
@@ -43,6 +52,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         window.delegate = self
         // 默认可以被截屏；勾上「截屏 / 录屏时隐藏本窗口」后，全屏录制时它不会入镜。
         applyCaptureVisibility()
+        c.countDesktopIcons()          // 面板要显示「现在桌面 N 个图标」，先把空闲时的个数数出来
         build()
         placeBottomLeft()
         refresh()
@@ -65,9 +75,47 @@ final class PanelController: NSObject, NSWindowDelegate {
         return l
     }
 
+    /// 超链接样式：没有边框、蓝色下划线，点一下用系统默认浏览器打开。
+    private func styleLink(_ b: NSButton, url: URL, action: Selector) {
+        let text = url.absoluteString
+        b.attributedTitle = NSAttributedString(string: text, attributes: [
+            .font: NSFont.systemFont(ofSize: 9),
+            .foregroundColor: NSColor.linkColor,
+            .underlineStyle: NSUnderlineStyle.single.rawValue,
+        ])
+        b.isBordered = false
+        b.bezelStyle = .inline
+        b.setButtonType(.momentaryChange)
+        b.target = self
+        b.action = action
+        b.toolTip = text
+        b.cell?.lineBreakMode = .byTruncatingTail
+        b.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        b.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    }
+
+    /// 一行「地址 + 复制」：地址占满左边，复制按钮贴在右边。
+    private func linkRow(_ link: NSButton, _ copy: NSButton) -> NSStackView {
+        let s = row([link, copy], spacing: 6)
+        s.distribution = .fill
+        copy.setContentHuggingPriority(.required, for: .horizontal)
+        copy.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return s
+    }
+
+    /// 「更新图标」右边那行小字：现在用的是哪一批图标（空闲时是桌面上的实际个数）。
+    private var iconNoteText: String {
+        switch c.state {
+        case .preparing: return T("正在读取桌面图标…", "Reading desktop icons…")
+        case .idle: return T("现在桌面 \(c.desktopCount) 个图标", "\(c.desktopCount) icons on the desktop now")
+        default: return T("正在用 \(c.desktopCount) 个图标", "using \(c.desktopCount) icons")
+        }
+    }
+
     /// 搭出整个面板。换语言时会重新调用一次，所以这里所有文字都按当前语言重新设置。
     private func build() {
-        window.title = T("桌面图标跳舞", "DesktopDance")
+        // 标题跟 Windows 版一致（README 里写的也是这个名字）
+        window.title = "desktopdance-拍片哥版"
         pauseBtn.title = T("暂停", "Pause")
         restoreBtn.title = T("恢复桌面", "Restore")
         // autoChk.title = T("自动切换", "Auto switch")
@@ -80,10 +128,35 @@ final class PanelController: NSObject, NSWindowDelegate {
         langPop.target = self; langPop.action = #selector(onLanguage)
         langPop.controlSize = .small
         langPop.font = .systemFont(ofSize: 11)
+        aboutBtn.title = T("关于", "About")
         aboutBtn.target = self; aboutBtn.action = #selector(onAbout)
         aboutBtn.bezelStyle = .rounded
+        updateBtn.title = T("更新", "Update")
         updateBtn.target = self; updateBtn.action = #selector(onUpdate)
         updateBtn.bezelStyle = .rounded
+        // 顶部地址栏：小标题 + 两行「地址 / 复制」（跟 Windows 版同一套地址和措辞）
+        linkCap.font = .systemFont(ofSize: 11)
+        linkCap.textColor = .secondaryLabelColor
+        linkCap.stringValue = T("下载 / 更新", "Download / update")
+        styleLink(linkGithub, url: Updater.releasesURL, action: #selector(onOpenReleases))
+        styleLink(linkSite, url: Updater.websiteURL, action: #selector(onOpenSite))
+        for (b, sel) in [(copyGithub, #selector(onCopyReleases)), (copySite, #selector(onCopySite))] {
+            b.title = T("复制", "Copy")
+            b.target = self; b.action = sel
+            b.bezelStyle = .rounded
+            b.controlSize = .mini
+            b.font = .systemFont(ofSize: 9)
+        }
+        // 「更新图标」
+        refreshBtn.title = T("更新图标", "Refresh icons")
+        refreshBtn.target = self; refreshBtn.action = #selector(onRefreshIcons)
+        refreshBtn.bezelStyle = .rounded
+        refreshBtn.controlSize = .small
+        refreshBtn.toolTip = T("桌面上新增或删除了图标之后点这里，按现在的最新图标重新排一遍",
+                               "After adding or removing desktop icons, click here to use the current set")
+        iconNote.font = .systemFont(ofSize: 11)
+        iconNote.textColor = .secondaryLabelColor
+        iconNote.lineBreakMode = .byTruncatingTail
         poseCaption.font = .systemFont(ofSize: 11, weight: .semibold)
         poseCaption.textColor = .labelColor
         poseCaption.preferredMaxLayoutWidth = 298
@@ -98,7 +171,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         // for m in DanceMode.allCases { modePop.addItem(withTitle: m.title) }
         // modePop.target = self; modePop.action = #selector(onMode)
         motionPop.removeAllItems()
-        for p in DanceController.MotionPreset.allCases { motionPop.addItem(withTitle: p.title) }
+        for p in DanceController.MotionPreset.motionOrder { motionPop.addItem(withTitle: p.title) }
         motionPop.target = self; motionPop.action = #selector(onMotion)
         motionPop.toolTip = T("用哪份动作数据：「打篮球」是运球动作；「AI 姿势秀」按 AI 姿势库的 99 个姿势摆（那份数据没有球）",
                              "Which motion data to use: Basketball is the dribbling clip; AI poses cycles through 99 poses from the AI pose gallery (that data has no ball)")
@@ -121,9 +194,17 @@ final class PanelController: NSObject, NSWindowDelegate {
         status.preferredMaxLayoutWidth = 298
         let hint = NSTextField(labelWithString: T("按 Esc 立刻恢复桌面", "Press Esc to restore instantly"))
         hint.font = .systemFont(ofSize: 11, weight: .medium)
+        // 地址栏和下面这些控件之间的一条细分割线（跟 Windows 版一样）
+        let sep = NSBox()
+        sep.boxType = .separator
 
         let stack = NSStackView(views: [
+            linkCap,
+            linkRow(linkGithub, copyGithub),
+            linkRow(linkSite, copySite),
+            sep,
             row([startBtn, pauseBtn, restoreBtn]),
+            row([refreshBtn, iconNote]),
             // row([caption(T("模式", "Mode")), modePop, autoChk]),   // 模式下拉已注释（只剩打篮球）
             row([caption(T("动作", "Motion")), motionPop]),
             row([caption(T("篮球", "Ball")), ballPop]),
@@ -146,6 +227,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         for v in stack.arrangedSubviews where v is NSStackView {
             v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32).isActive = true
         }
+        sep.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32).isActive = true
         let content = NSView()
         content.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -158,6 +240,27 @@ final class PanelController: NSObject, NSWindowDelegate {
         window.contentView = content
         window.layoutIfNeeded()
         window.setContentSize(content.fittingSize)
+    }
+
+    /// 自测用：把控制窗口画成一张 PNG（走视图离屏绘制，不需要屏幕录制权限）。
+    /// 先把窗口背景色铺上，文字才不会在透明底上看不见。
+    func dump(to path: String) -> Bool {
+        guard let v = window.contentView, v.bounds.width > 1,
+              let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return false }
+        v.cacheDisplay(in: v.bounds, to: rep)
+        guard let shot = rep.cgImage else { return false }
+        let w = rep.pixelsWide, h = rep.pixelsHigh
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        window.effectiveAppearance.performAsCurrentDrawingAppearance {
+            ctx.setFillColor((window.backgroundColor.cgColor))
+            ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        ctx.draw(shot, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let out = ctx.makeImage(),
+              let data = NSBitmapImageRep(cgImage: out).representation(using: .png, properties: [:]) else { return false }
+        return (try? data.write(to: URL(fileURLWithPath: path))) != nil
     }
 
     /// 放在主屏左下角（Dock 上方），不挡队形。
@@ -174,7 +277,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         pauseBtn.isEnabled = st == .running
         restoreBtn.isEnabled = st != .idle
         // modePop.selectItem(at: c.mode.rawValue)
-        if motionPop.numberOfItems > c.motionPreset.rawValue { motionPop.selectItem(at: c.motionPreset.rawValue) }
+        let mi = DanceController.MotionPreset.motionOrder.firstIndex(of: c.motionPreset) ?? 0
+        if motionPop.numberOfItems > mi { motionPop.selectItem(at: mi) }
         // autoChk.state = c.autoSwitch ? .on : .off
         labelChk.state = c.showLabels ? .on : .off
         sysChk.state = c.useSystemAudio ? .on : .off
@@ -183,6 +287,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         if abs(ampSlider.doubleValue - c.amp) > 0.001 { ampSlider.doubleValue = c.amp }
         if Int(countSlider.doubleValue.rounded()) != c.targetCount { countSlider.doubleValue = Double(c.targetCount) }
         countLabel.stringValue = "\(c.targetCount)"
+        iconNote.stringValue = iconNoteText
         status.stringValue = c.statusText
         refreshPosePreview()
     }
@@ -257,8 +362,31 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
     }
 
-    private func reloadBallMenu() {
-        ballPop.removeAllItems()
+    /// 点地址：用系统默认浏览器打开。
+    @objc private func onOpenReleases() { NSWorkspace.shared.open(Updater.releasesURL) }
+    @objc private func onOpenSite() { NSWorkspace.shared.open(Updater.websiteURL) }
+    @objc private func onCopyReleases() { copyURL(Updater.releasesURL, to: copyGithub) }
+    @objc private func onCopySite() { copyURL(Updater.websiteURL, to: copySite) }
+
+    /// 把地址放进剪贴板，按钮上短暂显示「已复制」。
+    private func copyURL(_ url: URL, to b: NSButton) {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        let ok = pb.setString(url.absoluteString, forType: .string)
+        b.title = ok ? T("已复制", "Copied") : T("复制失败", "Failed")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak b] in
+            b?.title = T("复制", "Copy")
+        }
+    }
+
+    /// 「更新图标」：桌面图标有增减时点一下，按现在的最新图标重新读一遍。
+    @objc private func onRefreshIcons() {
+        c.refreshIcons()
+        if c.state == .idle { reloadBallMenu() }   // 空闲时顺便刷新篮球下拉里能选的图标
+        refresh()
+    }
+
+    private func reloadBallMenu() {        ballPop.removeAllItems()
         ballPop.addItem(withTitle: T("自动（第一个应用图标）", "Auto (first app icon)"))
         let names = c.candidateNames()
         for n in names { ballPop.addItem(withTitle: n) }
@@ -309,7 +437,12 @@ final class PanelController: NSObject, NSWindowDelegate {
     @objc private func onPause() { c.togglePause() }
     @objc private func onRestore() { c.stop(animated: true) }
     // @objc private func onMode() { if let m = DanceMode(rawValue: modePop.indexOfSelectedItem) { c.mode = m }; refresh() }
-    @objc private func onMotion() { if let p = DanceController.MotionPreset(rawValue: motionPop.indexOfSelectedItem) { c.motionPreset = p }; refresh() }
+    @objc private func onMotion() {
+        let i = motionPop.indexOfSelectedItem
+        guard i >= 0, i < DanceController.MotionPreset.motionOrder.count else { return }
+        c.motionPreset = DanceController.MotionPreset.motionOrder[i]
+        refresh()
+    }
 
     @objc private func onToggles() {
         // c.autoSwitch = autoChk.state == .on
