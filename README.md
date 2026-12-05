@@ -1,3 +1,10 @@
+> **This repository** is a derivative of [DesktopDance](https://github.com/jiafufang63-cpu/DesktopDance), adding an "AI pose gallery drives desktop icons into poses" feature.
+> **Credits / inspiration:**
+> - DesktopDance (the original desktop-icon dance app): <https://github.com/jiafufang63-cpu/DesktopDance>
+> - ai-pose-gallery-zh (AI pose reference gallery): <https://github.com/paipiange/ai-pose-gallery-zh>
+>
+> License remains the original [PolyForm Noncommercial 1.0.0](LICENSE).
+
 **English** | [中文](README.zh-CN.md)
 
 # DesktopDance

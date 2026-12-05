@@ -2,9 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.IO;
+using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace DesktopDance
@@ -28,8 +32,13 @@ namespace DesktopDance
         readonly CheckBox labelChk = new CheckBox();
         readonly CheckBox hideChk = new CheckBox { FontSize = 11 };
         readonly ComboBox langBox = new ComboBox();
+        readonly Button aboutBtn = new Button();
+        readonly Button updateBtn = new Button();
         readonly TextBlock hint = new TextBlock { FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
         readonly TextBlock status = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DimGray };
+        // 姿势预览：当前姿势名 + 骨架缩略图
+        readonly TextBlock poseCaption = new TextBlock { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap };
+        readonly Image poseImage = new Image { Width = 120, Height = 160, HorizontalAlignment = HorizontalAlignment.Center, Stretch = Stretch.Uniform };
         // 两个长句子的勾选项：字放在会自动换行的文本块里，英文比窗口宽时折成两行而不是被截掉
         readonly TextBlock sysText = new TextBlock { TextWrapping = TextWrapping.Wrap };
         readonly TextBlock hideText = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -176,6 +185,11 @@ namespace DesktopDance
                 SetLanguage(langBox.SelectedIndex == 1 ? Lang.En : Lang.Zh);
             };
 
+            aboutBtn.Padding = new Thickness(8, 4, 8, 4);
+            updateBtn.Padding = new Thickness(8, 4, 8, 4);
+            aboutBtn.Click += (s, e) => ShowAbout();
+            updateBtn.Click += async (s, e) => await CheckUpdateAsync();
+
             var stack = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
             stack.Children.Add(Row(startBtn, pauseBtn, restoreBtn));
             stack.Children.Add(Row(capMode, modeBox, autoChk));
@@ -185,8 +199,12 @@ namespace DesktopDance
             stack.Children.Add(SliderRow(capAmp, ampSlider));
             stack.Children.Add(SliderRow(capCount, countSlider, countLabel, labelChk));
             stack.Children.Add(hideChk);
-            stack.Children.Add(Row(capLang, langBox));
+            stack.Children.Add(Row(capLang, langBox, aboutBtn, updateBtn));
             stack.Children.Add(hint);
+            var posePanel = new StackPanel { Margin = new Thickness(0, 0, 0, 9) };
+            posePanel.Children.Add(poseCaption);
+            posePanel.Children.Add(poseImage);
+            stack.Children.Add(posePanel);
             stack.Children.Add(status);
             Content = stack;
         }
@@ -221,6 +239,8 @@ namespace DesktopDance
                 capAmp.Text = L.T("幅度", "Size");
                 capCount.Text = L.T("数量", "Number");
                 capLang.Text = L.T("语言", "Language");
+                aboutBtn.Content = L.T("关于", "About");
+                updateBtn.Content = L.T("更新", "Update");
 
                 ballBox.ToolTip = L.T("「打篮球」模式里用哪个图标当篮球", "Which icon plays the ball in Basketball mode");
                 sysChk.ToolTip = L.T("勾上：听电脑正在播的声音（网易云、抖音、浏览器都行）打拍子，不用麦克风。不勾或没声音：用内置 120 拍",
@@ -316,8 +336,86 @@ namespace DesktopDance
                     text += "\n" + L.T("这台电脑的系统不支持「录屏时隐藏本窗口」（需要 Windows 10 2004 或更新）",
                                        "This version of Windows cannot hide this window from recordings (needs Windows 10 version 2004 or newer)");
                 status.Text = text;
+                DrawPosePreview();
             }
             finally { updating = false; }
+        }
+
+        /// <summary>显示当前姿势对应的原图（ai-pose-gallery 线稿缩略图）。</summary>
+        void DrawPosePreview()
+        {
+            int idx = c.CurrentPoseIndex;
+            string name = c.CurrentPoseName;
+            poseCaption.Text = name.Length > 0 ? name : L.T("（当前姿势预览）", "(current pose preview)");
+            poseImage.Source = (idx >= 0 && idx < c.PoseCount) ? LoadPoseThumb(idx) : null;
+        }
+
+        /// <summary>按姿势索引读取嵌进 exe 的线稿缩略图。</summary>
+        static BitmapImage? LoadPoseThumb(int index)
+        {
+            string res = $"pose_{index:00}.jpg";
+            using Stream? s = Assembly.GetExecutingAssembly().GetManifestResourceStream(res);
+            if (s == null) return null;
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = s;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+
+        /// <summary>「关于」：灵感来源、版本、仓库地址。</summary>
+        void ShowAbout()
+        {
+            string ver = Updater.CurrentVersion;
+            string msg = L.T(
+                "桌面图标跳舞 · DesktopDance\n\n灵感来源：\n· DesktopDance（原程序）\n  https://github.com/jiafufang63-cpu/DesktopDance\n· ai-pose-gallery-zh（AI 姿势库）\n  https://github.com/paipiange/ai-pose-gallery-zh\n\n本仓库：\nhttps://github.com/paipiange/desktopdance\n\n版本：" + ver,
+                "DesktopDance\n\nCredits:\n· DesktopDance (original app)\n  https://github.com/jiafufang63-cpu/DesktopDance\n· ai-pose-gallery-zh (AI pose gallery)\n  https://github.com/paipiange/ai-pose-gallery-zh\n\nRepository:\nhttps://github.com/paipiange/desktopdance\n\nVersion: " + ver);
+            MessageBox.Show(msg, "DesktopDance", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        /// <summary>「更新」：查 GitHub Releases，有新版本时可选在线更新或打开下载页。</summary>
+        async Task CheckUpdateAsync()
+        {
+            updateBtn.IsEnabled = false;
+            try
+            {
+                var latest = await Updater.LatestAsync();
+                string cur = Updater.CurrentVersion;
+                if (latest == null)
+                {
+                    MessageBox.Show(
+                        L.T("检查更新失败。\n（可能网络不通；如果仓库还是私有的，请到 GitHub 下载页手动更新）",
+                            "Could not check for updates.\n(Network issue, or the repo is still private — use the GitHub downloads page instead)"),
+                        "DesktopDance", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                if (latest.Value.version == cur || latest.Value.version == "v" + cur)
+                {
+                    MessageBox.Show(L.T("已经是最新版本（" + cur + "）", "You are up to date (" + cur + ")"),
+                        "DesktopDance", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                var r = MessageBox.Show(
+                    L.T("发现新版本 " + latest.Value.version + "（当前 " + cur + "）\n\n是 = 在线更新（自动下载替换）\n否 = 打开 GitHub 下载页\n取消 = 稍后",
+                        "New version " + latest.Value.version + " (current " + cur + ")\n\nYes = update online (download & replace)\nNo = open GitHub downloads\nCancel = later"),
+                    "DesktopDance", MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
+                if (r == MessageBoxResult.Yes)
+                {
+                    string? err = await Updater.OnlineUpdateAsync();
+                    if (err != null)
+                        MessageBox.Show(err, "DesktopDance", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    else
+                        MessageBox.Show(L.T("已下载完成。程序即将退出并自动更新、重启。", "Downloaded. The app will exit, update, and restart."),
+                            "DesktopDance", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                else if (r == MessageBoxResult.No)
+                {
+                    Updater.OpenReleases();
+                }
+            }
+            finally { updateBtn.IsEnabled = true; }
         }
 
         void ReloadBallMenu()

@@ -149,6 +149,13 @@ namespace DesktopDance
         public Pose[] CurrentPoses => lastPoses;
         public int GuestCount => Math.Max(0, items.Count - DesktopCount);
 
+        /// <summary>当前姿势名 / 序号 / 总数（打篮球模式、动作数据带分段标注时有值）。</summary>
+        public string CurrentPoseName => choreo.CurrentPoseName ?? "";
+        public int CurrentPoseIndex => choreo.CurrentPoseIndex;
+        public int PoseCount => choreo.PoseCount;
+        /// <summary>当前姿势的关节（供控制窗口画预览骨架）。</summary>
+        public Vec[]? CurrentPoseJoints => choreo.CurrentPoseJoints;
+
         void SetState(DanceState s) { State = s; Changed?.Invoke(); }
 
         // ================= 开始 =================
@@ -755,6 +762,9 @@ namespace DesktopDance
                             : L.T("桌面图标 " + DesktopCount + " + 补位 " + GuestCount, "Desktop icons " + DesktopCount + " + borrowed " + GuestCount));
                         if (reloading) parts.Add(L.T("正在按新的数量重新排队…", "Rearranging for the new number…"));
                         parts.Add(audioNote.Text + " · " + Bpm + " BPM · " + Fps + " fps");
+                        if (mode == DanceMode.Figure && CurrentPoseName.Length > 0)
+                            parts.Add(L.T("当前姿势：" + CurrentPoseName + "（" + (CurrentPoseIndex + 1) + "/" + PoseCount + "）",
+                                          "Current pose: " + CurrentPoseName + " (" + (CurrentPoseIndex + 1) + "/" + PoseCount + ")"));
                         if (mode == DanceMode.Figure && Math.Abs(tempoRate - 1) > 0.02)
                             parts.Add(L.T("跟着音乐：动作速度 " + tempoRate.ToString("0.00") + " 倍", "Following the music: speed ×" + tempoRate.ToString("0.00")));
                         if (useSystemAudio && sysAudio.Running && !sysAudio.Hearing)

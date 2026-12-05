@@ -80,6 +80,13 @@ namespace DesktopDance
         public double ClipRate = 1;
         MotionClip? clipData;
 
+        /// <summary>当前播放到的姿势名 / 序号 / 总数（没有动作数据或分段标注时为空 / -1 / 0）。</summary>
+        public string? CurrentPoseName => clipData?.PoseNameAt(clipTime);
+        public int CurrentPoseIndex => clipData?.PoseIndexAt(clipTime) ?? -1;
+        public int PoseCount => clipData?.PoseCount ?? 0;
+        /// <summary>当前姿势的关节（供画预览骨架；没有动作数据时为空）。</summary>
+        public Vec[]? CurrentPoseJoints => clipData?.PoseJointsAt(clipTime);
+
         /// <summary>整段动作的「平均姿势」：胯的平均位置、每个关节和球相对胯的平均偏移。幅度放大时以它为基准。</summary>
         sealed class ClipMeans
         {

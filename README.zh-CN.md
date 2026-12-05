@@ -1,3 +1,10 @@
+> **本仓库** 是 [DesktopDance](https://github.com/jiafufang63-cpu/DesktopDance) 的衍生版本，新增「AI 姿势库驱动桌面图标摆姿势」功能。
+> **灵感来源：**
+> - DesktopDance（原桌面图标跳舞程序）: <https://github.com/jiafufang63-cpu/DesktopDance>
+> - ai-pose-gallery-zh（AI 姿势参考库）: <https://github.com/paipiange/ai-pose-gallery-zh>
+>
+> 许可证沿用原项目的 [PolyForm Noncommercial 1.0.0](LICENSE)。
+
 [English](README.md) | **中文**
 
 # 桌面图标跳舞 · DesktopDance

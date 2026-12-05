@@ -46,6 +46,7 @@ namespace DesktopDance
         readonly Vec[] ballTrack;
         readonly double[] ballVisible;    // 0...1
         readonly int[] cutFrames;         // 每个镜头的第一帧（不含第 0 帧）
+        readonly (double start, double end, string name)[] poseSegs;   // 姿势分段（秒），可空
 
         /// <summary>先找 %LocalAppData%\DesktopDance\basketball-motion.json（想换动作的人放这里），没有就用 exe 里自带的。</summary>
         public static MotionClip? LoadDefault()
@@ -127,6 +128,20 @@ namespace DesktopDance
             if (total <= 0) throw new InvalidDataException("时间戳不对");
             dt = total / (n - 1);
             Duration = total + dt;
+
+            // 姿势分段标注（可选）：让控制窗口显示「当前姿势」。
+            var poseList = new List<(double, double, string)>();
+            if (root.TryGetProperty("poses", out var posesEl) && posesEl.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var p in posesEl.EnumerateArray())
+                {
+                    string name = p.TryGetProperty("name", out var nameEl) ? (nameEl.GetString() ?? "") : "";
+                    double s = p.TryGetProperty("start", out var sv) ? sv.GetDouble() : 0;
+                    double e = p.TryGetProperty("end", out var ev) ? ev.GetDouble() : 0;
+                    if (name.Length > 0 && e > s) poseList.Add((s, e, name));
+                }
+            }
+            poseSegs = poseList.ToArray();
 
             // 镜头分段
             var starts = new List<int> { 0 };
@@ -430,6 +445,36 @@ namespace DesktopDance
             if (t > Duration - 0.2)
                 return Blend(cur, Frame(0), M.Smooth((t - (Duration - 0.2)) / 0.2));
             return cur;
+        }
+
+        /// <summary>姿势分段数量（没有分段标注时是 0）。</summary>
+        public int PoseCount => poseSegs.Length;
+
+        /// <summary>t 秒时是第几个姿势（从 0 起）；没有分段标注时是 -1。</summary>
+        public int PoseIndexAt(double time)
+        {
+            if (poseSegs.Length == 0) return -1;
+            double t = time % Duration;
+            if (t < 0) t += Duration;
+            for (int i = 0; i < poseSegs.Length; i++)
+                if (t >= poseSegs[i].start && t < poseSegs[i].end) return i;
+            return poseSegs.Length - 1;
+        }
+
+        /// <summary>t 秒时的姿势名；没有分段标注时是 null。</summary>
+        public string? PoseNameAt(double time)
+        {
+            int i = PoseIndexAt(time);
+            return i >= 0 ? poseSegs[i].name : null;
+        }
+
+        /// <summary>t 秒所属姿势的关节（取该姿势中点的稳定姿态，供画预览骨架）。</summary>
+        public Vec[]? PoseJointsAt(double time)
+        {
+            int i = PoseIndexAt(time);
+            if (i < 0) return null;
+            var seg = poseSegs[i];
+            return SampleAt((seg.start + seg.end) / 2).Joints;
         }
     }
 }

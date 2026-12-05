@@ -31,6 +31,8 @@
   <ItemGroup>
     <!-- 打篮球的动作数据：和 Mac 版用同一个文件，构建时嵌进 exe -->
     <EmbeddedResource Include="..\motion\basketball-motion.json" LogicalName="basketball-motion.json" Link="basketball-motion.json" />
+    <!-- 姿势预览缩略图：ai-pose-gallery 的线稿图，按姿势索引（pose_00.jpg …）嵌入 -->
+    <EmbeddedResource Include="..\pose-motion\thumbs\pose_*.jpg" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
