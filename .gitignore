@@ -4,3 +4,31 @@ dist/
 *.xcuserstate
 # 本地工作记录 / 记忆文件，不进仓库
 .workbuddy/
+
+# ---- 以下是「别把自己电脑上的东西提交上去」的保护规则 ----
+# 测试产物（里面有运行日志的副本，日志含桌面图标名、壁纸路径、用户名）
+selftest-out/
+livetest-out/
+publish/
+# 运行日志 / 设置 / 图标位置快照（万一有人把它们拷进了仓库目录）
+*.log
+desktop-dance.log*
+settings.json
+positions.json
+# 本机录屏 / 演示视频：画面里会有你的桌面文件名、任务栏、网速悬浮窗
+*.mp4
+*.mov
+*.mkv
+*.avi
+# 备份文件与临时目录
+*.bak
+*.bak-*
+*.orig
+.tmp-*/
+tmp/
+# 系统与编辑器杂物
+Thumbs.db
+desktop.ini
+.vs/
+.idea/
+*.user

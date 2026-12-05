@@ -63,6 +63,9 @@ namespace DesktopDance
                 e.Handled = true;
             };
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Write("未处理的错误：" + e.ExceptionObject);
+            // 正常关闭（点关闭按钮、关机、注销）会走到这里；被强制结束（任务管理器、关终端、安全软件）不会。
+            // 日志里没有这一行就说明进程是被外部直接杀掉的。
+            AppDomain.CurrentDomain.ProcessExit += (s, e) => Log.Write("进程退出（正常关闭）");
 
             // 热键在自己的线程上。正常情况：让界面线程撤掉舞台。
             // 界面线程 3 秒没反应（卡死）而舞台还盖着桌面：直接结束进程——窗口属于本进程，进程没了它就没了。

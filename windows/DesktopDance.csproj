@@ -17,6 +17,8 @@
     <Copyright>Copyright (c) 2026 Jennifer Fang. Noncommercial use only.</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- 机器上只装了更高版本的 .NET 运行时时，允许前滚运行，避免双击 exe 弹「需要安装 .NET 8」 -->
+    <RollForward>LatestMajor</RollForward>
     <!-- 让非 Windows 的机器也能做编译检查；真正的 exe 由 GitHub Actions 在 Windows 上生成 -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <SatelliteResourceLanguages>en;zh-Hans</SatelliteResourceLanguages>

@@ -9,11 +9,13 @@
 
 # DesktopDance
 
+> **Paipiange Edition (拍片哥版)** — built and maintained by [Paipiange](https://paipiange.com/software/desktopdance.html), with 99 poses in the AI pose show, each with its own line-art thumbnail.
+
 **The icons on your desktop get up and play basketball.**
 
 Click **Start** and your files and app icons assemble into a little figure that dribbles and spins. The faster your music, the faster it plays. Press `Esc` and every icon is back where it was.
 
-- 🏀 **Four modes**: Basketball, Line, Groove, Free
+- 🏀 **Two motions**: `Basketball` (dribbling and turning) and `AI poses` (99 poses on rotation, each with its own line-art thumbnail)
 - 🎵 **Follows your music**: it listens to what the computer is playing, no microphone
 - 🎯 **Your own icons**: it uses whatever is on your desktop, and you pick which icon is the ball
 - 🔒 **Your files are never touched**: nothing is deleted, renamed or moved; quit the app and the desktop is as it was
@@ -23,15 +25,17 @@ Click **Start** and your files and app icons assemble into a little figure that 
 
 ## Download
 
-<a href="https://github.com/jiafufang63-cpu/DesktopDance/releases/download/mac-v1.0/DesktopDance-mac.zip"><img src="docs/download-mac-en.svg" width="260" alt="Download for Mac"></a>
-&nbsp;&nbsp;
-<a href="https://github.com/jiafufang63-cpu/DesktopDance/releases/download/win-v1.0/DesktopDance-win.exe"><img src="docs/download-win-en.svg" width="260" alt="Download for Windows"></a>
+**Direct download (no GitHub account needed): <https://pan.quark.cn/s/56814a96451c>**
 
-Click a button and the download starts. No sign-up, no login.
+<a href="https://github.com/paipiange/desktopdance/releases"><img src="docs/download-mac-en.svg" width="260" alt="Download for Mac"></a>
+&nbsp;&nbsp;
+<a href="https://github.com/paipiange/desktopdance/releases"><img src="docs/download-win-en.svg" width="260" alt="Download for Windows"></a>
+
+The buttons open this repository's Releases page (or use the Quark link above). No sign-up, no login either way.
 
 - **Not sure which computer you have?** An Apple logo in the top-left corner of the screen means Mac; a four-square logo at the bottom of the screen means Windows.
 - **Mac** needs macOS 14.2 or later. To check: click the Apple logo in the top-left corner → "About This Mac".
-- **Windows** needs 64-bit Windows 10 or Windows 11. It has been tested by hand on a Windows 10 laptop, and every build is run automatically (start, every control, restore) on a machine of the Windows 11 generation. It has not been tried by hand on a Windows 11 PC yet, so if you hit a problem please [tell me here](https://github.com/jiafufang63-cpu/DesktopDance/issues/new) (needs a free GitHub account).
+- **Windows** needs 64-bit Windows 10 or Windows 11. It has been tested by hand on a Windows 10 laptop, and every build is run automatically (start, every control, restore) on a machine of the Windows 11 generation. It has not been tried by hand on a Windows 11 PC yet, so if you hit a problem please [tell me here](https://github.com/paipiange/desktopdance/issues/new) (needs a free GitHub account).
 
 The app's own window is available in English and Chinese on both Mac and Windows. It follows your system language the first time; you can switch at the bottom of the window (**Language**).
 
@@ -78,13 +82,13 @@ On some computers you get the "Open File - Security Warning" window below instea
 
 <img src="docs/open-win-warning-en.png" width="420" alt="The Open File - Security Warning window; click Run">
 
-**Step 4: Wait a few seconds.** The first start takes a few seconds, then a small window titled `DesktopDance` appears in the **bottom-left** corner of the screen. Once you see it, it worked.
+**Step 4: Wait a few seconds.** The first start takes a few seconds, then a small window titled `desktopdance-拍片哥版` appears in the **bottom-left** corner of the screen. Once you see it, it worked.
 
 <img src="docs/open-win-panel-en.png" width="300" alt="The small DesktopDance window that appears in the bottom-left corner">
 
 Done. From now on, just double-click the file; this prompt normally does not come back. Nothing is installed; you can move the file somewhere else (for example onto your desktop); and if you no longer want it, just delete the file.
 
-> Nothing appeared after double-clicking? Wait ten seconds, then check the taskbar at the bottom of the screen for `DesktopDance`. Some antivirus programs block new unsigned apps; if yours shows a message, choose "Allow". If it still does not work, please [tell me here](https://github.com/jiafufang63-cpu/DesktopDance/issues/new).
+> Nothing appeared after double-clicking? Wait ten seconds, then check the taskbar at the bottom of the screen for `DesktopDance`. Some antivirus programs block new unsigned apps; if yours shows a message, choose "Allow". If it still does not work, please [tell me here](https://github.com/paipiange/desktopdance/issues/new).
 
 ## How to play
 
@@ -119,8 +123,8 @@ More detail follows, for people who want to know what every control does or want
 | Control | What it does |
 | --- | --- |
 | Start / Pause / Restore | Start, pause, or send the icons back and remove the stage |
-| Mode | Basketball (default), Line, Groove, Free; tick **Auto switch** to cycle through them |
-| Motion | Which motion data to use: **Basketball** is the built-in dribbling clip; **AI poses** follows the 30 poses from [ai-pose-gallery-zh](https://github.com/paipiange/ai-pose-gallery-zh) (standing → crouching → kneeling, about 65 s per loop). Switching while dancing swaps the clip and restarts it immediately; the current pose name and its line-art thumbnail are shown below |
+| Refresh icons | After adding or removing desktop icons, click to re-read the desktop. When idle it re-arranges right away; while dancing it swaps to the new set immediately (the current move restarts); while paused it takes effect on Resume. The count of icons found is shown next to the button |
+| Motion | Which motion data to use: **Basketball** is the built-in dribbling clip; **AI poses** follows the 99 poses from [ai-pose-gallery-zh](https://github.com/paipiange/ai-pose-gallery-zh) (standing → leaning → crouching → kneeling → sitting, about 215 s per loop, each pose with its own line-art thumbnail). Switching while dancing swaps the clip and restarts it immediately; the current pose name and its line-art thumbnail are shown below |
 | Ball | Which icon plays the basketball in Basketball mode (changes immediately). Default is the first app icon (on Windows: the first icon). The menu lists the icons taking part on your own computer (your desktop files and your installed apps), so everyone sees a different list |
 | Follow the music playing on this Mac (Windows: …on this PC) | On by default; when off or silent, it dances to a built-in 120 BPM beat |
 | Speed / Size / Number | Speed, how big the moves are, and the number of icons (after you let go, the icons regroup with the new number). In Basketball mode, Size is how exaggerated the moves are: the default position is the original motion, higher swings the limbs wider (the figure shrinks a little so nothing leaves the frame) |

@@ -100,8 +100,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         motionPop.removeAllItems()
         for p in DanceController.MotionPreset.allCases { motionPop.addItem(withTitle: p.title) }
         motionPop.target = self; motionPop.action = #selector(onMotion)
-        motionPop.toolTip = T("用哪份动作数据：「打篮球」是运球动作；「AI 姿势秀」按 AI 姿势库的 30 个姿势摆（那份数据没有球）",
-                             "Which motion data to use: Basketball is the dribbling clip; AI poses cycles through 30 poses from the AI pose gallery (that data has no ball)")
+        motionPop.toolTip = T("用哪份动作数据：「打篮球」是运球动作；「AI 姿势秀」按 AI 姿势库的 99 个姿势摆（那份数据没有球）",
+                             "Which motion data to use: Basketball is the dribbling clip; AI poses cycles through 99 poses from the AI pose gallery (that data has no ball)")
         // autoChk.target = self; autoChk.action = #selector(onToggles)
         ballPop.target = self; ballPop.action = #selector(onBall)
         ballPop.toolTip = T("「打篮球」模式里用哪个图标当篮球", "Which icon plays the ball in Basketball mode")

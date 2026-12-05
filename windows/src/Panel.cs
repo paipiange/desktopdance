@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -34,6 +36,9 @@ namespace DesktopDance
         readonly ComboBox langBox = new ComboBox();
         readonly Button aboutBtn = new Button();
         readonly Button updateBtn = new Button();
+        // 「更新图标」：桌面上新增 / 删除了图标后，点一下按最新的重读一遍
+        readonly Button refreshBtn = new Button();
+        readonly TextBlock iconNote = new TextBlock { FontSize = 11, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         readonly TextBlock hint = new TextBlock { FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
         readonly TextBlock status = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DimGray };
         // 姿势预览：当前姿势名 + 骨架缩略图
@@ -45,14 +50,28 @@ namespace DesktopDance
         // 每一行左边的小标题（模式 / 舞台 / …）
         readonly TextBlock capMode = Caption(), capBall = Caption(), capSpeed = Caption(),
                            capAmp = Caption(), capCount = Caption(), capLang = Caption();
+        // 顶部的下载 / 更新地址：点一下用浏览器打开，右边的「复制」把完整地址放进剪贴板
+        readonly TextBlock linkCap = new TextBlock { FontSize = 11, Foreground = Brushes.Gray, Margin = new Thickness(0, 0, 0, 4) };
+        readonly Button linkGithub = LinkButton(Updater.ReleasesUrl), linkSite = LinkButton(Updater.WebsiteUrl);
+        readonly Button copyGithub = new Button(), copySite = new Button();
         bool updating;
         bool hideUnsupported;
+
+        // 「动作」下拉的显示顺序（和枚举值无关）：AI 姿势秀在前，打篮球在后。想再调顺序只改这一行。
+        static readonly MotionPreset[] MotionOrder = { MotionPreset.Pose, MotionPreset.Basket };
+        readonly StackPanel posePanel = new StackPanel { Margin = new Thickness(0, 0, 0, 9) };
+
+        /// <summary>当前动作用的是下拉里的第几项。</summary>
+        int MotionIndex() => Math.Max(0, Array.IndexOf(MotionOrder, c.Motion));
+
+        static string MotionName(MotionPreset p) =>
+            p == MotionPreset.Pose ? L.T("AI 姿势秀", "AI poses") : L.T("打篮球", "Basketball");
 
         public PanelWindow(DanceController controller, Settings settings)
         {
             c = controller;
             this.settings = settings;
-            Title = "DesktopDance";
+            Title = "desktopdance-拍片哥版";
             Width = 340;
             SizeToContent = SizeToContent.Height;
             ResizeMode = ResizeMode.CanMinimize;
@@ -85,6 +104,100 @@ namespace DesktopDance
 
         static TextBlock Caption() =>
             new TextBlock { Width = 38, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center };
+
+        /// <summary>
+        /// 一条可以点开的地址。外观像超链接，实际是按钮——整行都能点（不是只有字形上才响应），
+        /// 也不吃 Enter 键（Focusable = false，免得误触抢走「开始蹦迪」的默认键）。
+        /// </summary>
+        static Button LinkButton(string url)
+        {
+            var text = new TextBlock
+            {
+                Text = url,
+                FontSize = 10,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x1A, 0x6F, 0xD4)),
+                TextDecorations = TextDecorations.Underline,
+                TextWrapping = TextWrapping.Wrap
+            };
+            var b = new Button
+            {
+                Content = text,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(0),
+                MinHeight = 0,
+                MinWidth = 0,
+                Focusable = false,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                VerticalContentAlignment = VerticalAlignment.Top,
+                Cursor = Cursors.Hand,
+                ToolTip = url,
+                Template = LinkTemplate
+            };
+            b.Click += (s, e) => OpenUrl(url);
+            return b;
+        }
+
+        /// <summary>超链接样式：只有内容 + 悬停时淡蓝底，没有按钮边框。</summary>
+        static readonly ControlTemplate LinkTemplate = BuildLinkTemplate();
+
+        static ControlTemplate BuildLinkTemplate()
+        {
+            const string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "<Border x:Name='Bd' Background='Transparent' CornerRadius='2'>" +
+                "<ContentPresenter/>" +
+                "</Border>" +
+                "<ControlTemplate.Triggers>" +
+                "<Trigger Property='IsMouseOver' Value='True'>" +
+                "<Setter TargetName='Bd' Property='Background' Value='#EAF2FD'/>" +
+                "</Trigger>" +
+                "</ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+            return (ControlTemplate)System.Windows.Markup.XamlReader.Parse(xaml);
+        }
+
+        /// <summary>一行地址 + 右边一个「复制」按钮。</summary>
+        static FrameworkElement LinkRow(Button link, Button copy, string url)
+        {
+            copy.Content = "复制";
+            copy.FontSize = 9;
+            copy.Padding = new Thickness(5, 1, 5, 1);
+            copy.Margin = new Thickness(6, 1, 0, 0);
+            copy.VerticalAlignment = VerticalAlignment.Top;   // 地址太长折成两行时，按钮跟第一行对齐
+            copy.Click += (s, e) => CopyUrl(url, copy);
+
+            var g = new DockPanel { Margin = new Thickness(0, 0, 0, 6), LastChildFill = true };
+            DockPanel.SetDock(copy, Dock.Right);
+            g.Children.Add(copy);
+            g.Children.Add(link);
+            return g;
+        }
+
+        /// <summary>用系统默认浏览器打开地址。</summary>
+        static void OpenUrl(string url)
+        {
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception ex) { Log.Write("打开网址失败：" + url + " —— " + ex.Message); }
+        }
+
+        /// <summary>把完整地址复制到剪贴板，按钮上短暂显示「已复制」。</summary>
+        static async void CopyUrl(string url, Button b)
+        {
+            try
+            {
+                Clipboard.SetText(url);
+                b.Content = L.T("已复制", "Copied");
+            }
+            catch (Exception ex)
+            {
+                Log.Write("复制网址失败：" + url + " —— " + ex.Message);
+                b.Content = L.T("复制失败", "Failed");
+            }
+            await Task.Delay(1200);
+            b.Content = L.T("复制", "Copy");
+        }
 
         static FrameworkElement SliderRow(TextBlock cap, Slider slider, params UIElement[] tail)
         {
@@ -121,7 +234,7 @@ namespace DesktopDance
             {
                 if (updating) return;
                 int i = motionPop.SelectedIndex;
-                if (i == 0 || i == 1) c.Motion = (MotionPreset)i;
+                if (i >= 0 && i < MotionOrder.Length) c.Motion = MotionOrder[i];
                 Refresh();
             };
             autoChk.VerticalAlignment = VerticalAlignment.Center;
@@ -190,8 +303,19 @@ namespace DesktopDance
             aboutBtn.Click += (s, e) => ShowAbout();
             updateBtn.Click += async (s, e) => await CheckUpdateAsync();
 
+            refreshBtn.Padding = new Thickness(10, 4, 10, 4);
+            refreshBtn.Margin = new Thickness(0, 0, 8, 0);
+            refreshBtn.MinWidth = 76;
+            refreshBtn.Click += (s, e) => c.RefreshIcons();
+
             var stack = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
+            // 最上面：下载 / 更新地址（点开浏览器，或点「复制」拿到完整链接）
+            stack.Children.Add(linkCap);
+            stack.Children.Add(LinkRow(linkGithub, copyGithub, Updater.ReleasesUrl));
+            stack.Children.Add(LinkRow(linkSite, copySite, Updater.WebsiteUrl));
+            stack.Children.Add(new Border { Height = 1, Background = Brushes.Gainsboro, Margin = new Thickness(0, 6, 0, 10) });
             stack.Children.Add(Row(startBtn, pauseBtn, restoreBtn));
+            stack.Children.Add(Row(refreshBtn, iconNote));
             stack.Children.Add(Row(capMode, motionPop));
             stack.Children.Add(Row(capBall, ballBox));
             stack.Children.Add(sysChk);
@@ -201,7 +325,6 @@ namespace DesktopDance
             stack.Children.Add(hideChk);
             stack.Children.Add(Row(capLang, langBox, aboutBtn, updateBtn));
             stack.Children.Add(hint);
-            var posePanel = new StackPanel { Margin = new Thickness(0, 0, 0, 9) };
             posePanel.Children.Add(poseCaption);
             posePanel.Children.Add(poseImage);
             stack.Children.Add(posePanel);
@@ -233,6 +356,15 @@ namespace DesktopDance
                 hideText.Text = L.T("截屏 / 录屏时隐藏本窗口", "Hide this window from screenshots / recordings");
                 hint.Text = L.T("Esc：立刻恢复桌面", "Press Esc to restore instantly");
 
+                // 顶部地址：小标题和「复制」按钮跟着语言走；地址本身不翻译。
+                // 宽度 = 窗口宽 - 边框 16 - 左右留白 32 - 「复制」按钮及其间距 40，留一点余量给自检。
+                linkCap.Text = L.T("下载 / 更新", "Download / update");
+                copyGithub.Content = L.T("复制", "Copy");
+                copySite.Content = L.T("复制", "Copy");
+                double linkW = Math.Max(160, Width - 16 - 32 - 40);
+                linkGithub.Width = linkW;
+                linkSite.Width = linkW;
+
                 capMode.Text = L.T("动作", "Motion");
                 capBall.Text = L.T("篮球", "Ball");
                 capSpeed.Text = L.T("速度", "Speed");
@@ -241,6 +373,9 @@ namespace DesktopDance
                 capLang.Text = L.T("语言", "Language");
                 aboutBtn.Content = L.T("关于", "About");
                 updateBtn.Content = L.T("更新", "Update");
+                refreshBtn.Content = L.T("更新图标", "Refresh icons");
+                refreshBtn.ToolTip = L.T("桌面上新增或删除了图标之后点这里，按现在的最新图标重新排一遍",
+                                         "After adding or removing desktop icons, click here to use the current set");
 
                 ballBox.ToolTip = L.T("「打篮球」模式里用哪个图标当篮球", "Which icon plays the ball in Basketball mode");
                 sysChk.ToolTip = L.T("勾上：听电脑正在播的声音（网易云、抖音、浏览器都行）打拍子，不用麦克风。不勾或没声音：用内置 120 拍",
@@ -248,11 +383,10 @@ namespace DesktopDance
                 hideChk.ToolTip = L.T("勾上后，本窗口不会出现在截图和录屏里（跳舞的图标不受影响）",
                                       "When ticked, this window is left out of screenshots and recordings (the dancing icons are not affected)");
 
-                // 动作下拉：「打篮球」/「AI 姿势秀」。updating 开着，清空 / 重选不会被当成「用户换了动作」。
+                // 动作下拉：顺序由 MotionOrder 决定（AI 姿势秀在前，打篮球在后）。updating 开着，清空 / 重选不会被当成「用户换了动作」。
                 motionPop.Items.Clear();
-                motionPop.Items.Add(L.T("打篮球", "Basketball"));
-                motionPop.Items.Add(L.T("AI 姿势秀", "AI poses"));
-                motionPop.SelectedIndex = (int)c.Motion;
+                foreach (MotionPreset mp in MotionOrder) motionPop.Items.Add(MotionName(mp));
+                motionPop.SelectedIndex = MotionIndex();
                 langBox.SelectedIndex = zh ? 0 : 1;
             }
             finally { updating = false; }
@@ -279,7 +413,7 @@ namespace DesktopDance
         /// <summary>只给实跑测试用：窗口上真正的那些控件。测试像人一样去点、去选、去拖它们，再看程序有没有照办。</summary>
         public sealed class TestHandles
         {
-            public Button Start = null!, Pause = null!, Restore = null!;
+            public Button Start = null!, Pause = null!, Restore = null!, Refresh = null!;
             public ComboBox Mode = null!, Ball = null!, Language = null!;
             public CheckBox Auto = null!, FollowMusic = null!, Names = null!, Hide = null!;
             public Slider Speed = null!, Amp = null!, Count = null!;
@@ -289,7 +423,7 @@ namespace DesktopDance
 
         public TestHandles SelfTestHandles() => new TestHandles
         {
-            Start = startBtn, Pause = pauseBtn, Restore = restoreBtn,
+            Start = startBtn, Pause = pauseBtn, Restore = restoreBtn, Refresh = refreshBtn,
             Mode = motionPop, Ball = ballBox, Language = langBox,
             Auto = autoChk, FollowMusic = sysChk, Names = labelChk, Hide = hideChk,
             Speed = speedSlider, Amp = ampSlider, Count = countSlider,
@@ -327,7 +461,9 @@ namespace DesktopDance
                 startBtn.IsEnabled = st == DanceState.Idle || st == DanceState.Paused;
                 pauseBtn.IsEnabled = st == DanceState.Running;
                 restoreBtn.IsEnabled = st != DanceState.Idle;
-                motionPop.SelectedIndex = (int)c.Motion;
+                refreshBtn.IsEnabled = st == DanceState.Idle || st == DanceState.Running || st == DanceState.Paused;
+                iconNote.Text = IconNoteText(st);
+                motionPop.SelectedIndex = MotionIndex();
                 autoChk.IsChecked = c.AutoSwitch;
                 labelChk.IsChecked = c.ShowLabels;
                 sysChk.IsChecked = c.UseSystemAudio;
@@ -337,9 +473,22 @@ namespace DesktopDance
                     text += "\n" + L.T("这台电脑的系统不支持「录屏时隐藏本窗口」（需要 Windows 10 2004 或更新）",
                                        "This version of Windows cannot hide this window from recordings (needs Windows 10 version 2004 or newer)");
                 status.Text = text;
+                // 姿势预览只在「AI 姿势秀」下才有意义：打篮球时不显示，免得看着像在跳姿势
+                posePanel.Visibility = c.Motion == MotionPreset.Pose ? Visibility.Visible : Visibility.Collapsed;
                 DrawPosePreview();
             }
             finally { updating = false; }
+        }
+
+        /// <summary>「更新图标」右边那行小字：现在用的是哪一批图标（空闲时是桌面上的实际个数）。</summary>
+        string IconNoteText(DanceState st)
+        {
+            if (st == DanceState.Preparing) return L.T("正在读取桌面图标…", "Reading desktop icons…");
+            if (st == DanceState.Idle)
+                return c.CatalogLoaded
+                    ? L.T("现在桌面 " + c.Catalog.Desktop.Count + " 个图标", c.Catalog.Desktop.Count + " icons on the desktop now")
+                    : L.T("正在数桌面图标…", "Counting desktop icons…");
+            return L.T("正在用 " + c.DesktopCount + " 个图标", "using " + c.DesktopCount + " icons");
         }
 
         /// <summary>显示当前姿势对应的原图（ai-pose-gallery 线稿缩略图）。</summary>

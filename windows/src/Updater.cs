@@ -13,6 +13,8 @@ namespace DesktopDance
     {
         public const string Repo = "paipiange/desktopdance";
         public const string ReleasesUrl = "https://github.com/" + Repo + "/releases";
+        /// <summary>官网下载页（控制窗口顶部会显示，可点开也可复制）。</summary>
+        public const string WebsiteUrl = "https://paipiange.com/software/desktopdance.html";
 
         /// <summary>当前程序版本（csproj 的 Version，如 1.0.0）。</summary>
         public static string CurrentVersion =>

@@ -9,11 +9,13 @@
 
 # 桌面图标跳舞 · DesktopDance
 
+> **拍片哥版** —— 由 [拍片哥](https://paipiange.com/software/desktopdance.html) 制作维护，AI 姿势秀收录 99 个姿势，每个都带线稿图。
+
 **你桌面上的图标，会自己站起来打篮球。**
 
 点一下「开始蹦迪」，桌面上的文件和应用图标就拼成一个小人：运球、转身，你放的歌越快，它打得越快。按一下 `Esc`，所有图标回到原位。
 
-- 🏀 **四种玩法**：打篮球、列队、律动、自由
+- 🏀 **两种动作**：`打篮球`（运球、转身）和 `AI 姿势秀`（99 个姿势轮着摆，每个都有线稿图）
 - 🎵 **跟着音乐跳**：听的是电脑正在放的歌，不用麦克风
 - 🎯 **用你自己的图标**：桌面上有什么就用什么，哪个图标当篮球也由你挑
 - 🔒 **不动你的文件**：不删、不改名、不移动，关掉程序桌面就是原样
@@ -23,15 +25,17 @@
 
 ## 下载
 
-<a href="https://github.com/jiafufang63-cpu/DesktopDance/releases/download/mac-v1.0/DesktopDance-mac.zip"><img src="docs/download-mac.svg" width="260" alt="下载 Mac 版"></a>
-&nbsp;&nbsp;
-<a href="https://github.com/jiafufang63-cpu/DesktopDance/releases/download/win-v1.0/DesktopDance-win.exe"><img src="docs/download-win.svg" width="260" alt="下载 Windows 版"></a>
+**直接下载（不用 GitHub 账号，点开就能下）：<https://pan.quark.cn/s/56814a96451c>**
 
-点上面的按钮就会开始下载，不用注册、不用登录。
+<a href="https://github.com/paipiange/desktopdance/releases"><img src="docs/download-mac.svg" width="260" alt="下载 Mac 版"></a>
+&nbsp;&nbsp;
+<a href="https://github.com/paipiange/desktopdance/releases"><img src="docs/download-win.svg" width="260" alt="下载 Windows 版"></a>
+
+点上面的按钮会打开本仓库的 Releases 页面（也可以走最上面那个夸克网盘直链），都不用注册、不用登录。
 
 - **不知道自己是哪种电脑？** 屏幕左上角有苹果图标的是 Mac；屏幕下方有四个小方块图标的是 Windows。
 - **Mac** 需要系统是 macOS 14.2 或更新。查看方法：点屏幕左上角的苹果图标 → 「关于本机」。
-- **Windows** 需要 64 位的 Windows 10 或 Windows 11。已在一台 Windows 10 笔记本上亲手测过；每次构建还会在一台和 Windows 11 同一代系统的机器上自动跑一遍（开始、逐项操作、恢复）。还没有人在 Windows 11 电脑上亲手试过，遇到问题请[在这里留言告诉我](https://github.com/jiafufang63-cpu/DesktopDance/issues/new)（需要一个免费的 GitHub 账号）。
+- **Windows** 需要 64 位的 Windows 10 或 Windows 11。已在一台 Windows 10 笔记本上亲手测过；每次构建还会在一台和 Windows 11 同一代系统的机器上自动跑一遍（开始、逐项操作、恢复）。还没有人在 Windows 11 电脑上亲手试过，遇到问题请[在这里留言告诉我](https://github.com/paipiange/desktopdance/issues/new)（需要一个免费的 GitHub 账号）。
 
 ## Mac：怎么打开（只有第一次要多点几下）
 
@@ -74,13 +78,13 @@
 
 <img src="docs/open-win-warning.png" width="420" alt="「打开文件 - 安全警告」窗口，点「运行」">
 
-**第 4 步：等几秒。** 第一次打开要等几秒钟，然后屏幕**左下角**会出现一个小窗口，标题是 `DesktopDance`。看到它就成功了。
+**第 4 步：等几秒。** 第一次打开要等几秒钟，然后屏幕**左下角**会出现一个小窗口，标题是 `desktopdance-拍片哥版`。看到它就成功了。
 
 <img src="docs/open-win-panel.png" width="300" alt="左下角出现的 DesktopDance 小窗口">
 
 完成。以后直接双击这个文件就能打开，一般不会再出现这个提示。它不需要安装；想把文件挪到别的地方（比如拖到桌面上）也可以；以后不想要了，直接删掉这个文件就行。
 
-> 双击之后什么都没出现？先等十秒钟，再看看屏幕最下面的任务栏里有没有 `DesktopDance`。个别杀毒软件会拦没有签名的新软件，如果它弹了提示，选「允许」。还是不行的话请[在这里留言告诉我](https://github.com/jiafufang63-cpu/DesktopDance/issues/new)。
+> 双击之后什么都没出现？先等十秒钟，再看看屏幕最下面的任务栏里有没有 `DesktopDance`。个别杀毒软件会拦没有签名的新软件，如果它弹了提示，选「允许」。还是不行的话请[在这里留言告诉我](https://github.com/paipiange/desktopdance/issues/new)。
 
 ## 怎么玩
 
@@ -115,8 +119,8 @@ Mac：把 `DesktopDance` 拖进废纸篓。Windows：删掉 `DesktopDance-win.ex
 | 控件 | 作用 |
 | --- | --- |
 | 开始蹦迪 / 暂停 / 恢复桌面 | 开始、暂停、图标飞回原位并撤掉舞台 |
-| 模式 | 打篮球（默认）、列队、律动、自由；勾「自动切换」会轮流播 |
-| 动作 | 用哪份动作数据：`打篮球` = 内置的运球动作；`AI 姿势秀` = 跟着 [ai-pose-gallery-zh](https://github.com/paipiange/ai-pose-gallery-zh) 的 30 个姿势摆（站 → 蹲 → 跪，约 65 秒一轮）。跳舞途中切换会立刻换一份、从头开始摆；下面还会显示当前姿势的名字和对应线稿 |
+| 更新图标 | 桌面上新加了或删掉了图标，点一下按最新的桌面重读一遍。空闲时立刻重排；跳舞中会马上换上新的一批（当前这段动作会重来）；暂停中会在点「继续」时生效。按钮右边显示现在数到几个图标 |
+| 动作 | 用哪份动作数据：`打篮球` = 内置的运球动作；`AI 姿势秀` = 跟着 [ai-pose-gallery-zh](https://github.com/paipiange/ai-pose-gallery-zh) 的 99 个姿势摆（站立 → 前倾 → 蹲 → 跪 → 坐，约 215 秒一轮，每个姿势都有对应线稿图）。跳舞途中切换会立刻换一份、从头开始摆；下面还会显示当前姿势的名字和对应线稿 |
 | 篮球 | 「打篮球」里用哪个图标当球，选了立刻换。默认用第一个应用图标（Windows 版是第一个图标）。菜单里列的是你这台电脑上场的那些图标（你的桌面文件和你装的应用），每个人看到的都不一样 |
 | 跟着电脑正在播放的音乐跳 | 默认勾上。不勾或没声音时按内置的 120 拍跳 |
 | 速度 / 幅度 / 数量 | 舞步快慢、摆动大小、图标总数（拖完松手，图标会按新数量重新排一次）。打篮球里「幅度」是动作夸张程度：默认位置是原样，越大手脚挥得越开（为了不出画，小人会相应缩小一些） |
@@ -126,7 +130,7 @@ Mac：把 `DesktopDance` 拖进废纸篓。Windows：删掉 `DesktopDance-win.ex
 
 **随时恢复：按 `Esc`**，也可以点「恢复桌面」或关掉控制窗口（Mac 上还可以按 `Command+Q`）。
 
-「数量」是多少，就有多少个图标跳舞。桌面图标比它多时，多出来的留在原位不动；比它少时，用应用图标补位。暂停时改的数量和模式，会在点「继续」后生效。
+「数量」是多少，就有多少个图标跳舞。桌面图标比它多时，多出来的留在原位不动；比它少时，用应用图标补位。暂停时改的数量和动作，会在点「继续」后生效。
 
 创意来自 LXG 的 Windows 软件「桌面蹦迪」。那个软件没有公开源码，也没有 Mac 版；这里是从零写的独立实现，没有使用它的任何代码。
 

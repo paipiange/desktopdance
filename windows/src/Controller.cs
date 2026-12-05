@@ -48,7 +48,8 @@ namespace DesktopDance
 
         // ---- 设置（控制窗口直接改这些）----
         DanceMode mode = DanceMode.Figure;
-        MotionPreset motionPreset = MotionPreset.Basket;
+        // 启动时默认用「AI 姿势秀」（下拉里的第一项）；想默认打篮球就改成 MotionPreset.Basket
+        MotionPreset motionPreset = MotionPreset.Pose;
         bool portrait, showGuide = true, showLabels = true, autoSwitch, useSystemAudio = true;
         double amp = 1;
         int targetCount = 48;
@@ -132,6 +133,7 @@ namespace DesktopDance
         int bystanders;                  // 留在原位不动的桌面图标有几个
         int loadedTarget;                // 现在场上这批图标是按哪个「数量」取的
         bool reloadForced, reloading;
+        bool reloadByIcons;               // 这次重排是点了「更新图标」，不是改了「数量」——日志和状态文字要说对
         DispatcherTimer? reloadTimer;
         readonly Choreographer choreo = new Choreographer();
         readonly BeatAnalyzer analyzer = new BeatAnalyzer();
@@ -151,6 +153,7 @@ namespace DesktopDance
         double transStart, transDur = 0.6, transStagger;
         int frames;
         double fpsStamp;
+        double danceStart, beatLogStamp;   // 心跳：记下开始时刻，每 15 秒写一行日志
 
         public DanceController(Dispatcher dispatcher)
         {
@@ -226,6 +229,7 @@ namespace DesktopDance
             if (reload)
             {
                 reloading = false;
+                reloadByIcons = false;
                 // 读图标的这一两秒里被暂停或停止了：先不换。暂停的话，继续时会按当时的数量再来一次。
                 if (State != DanceState.Running) { Changed?.Invoke(); return; }
             }
@@ -357,13 +361,16 @@ namespace DesktopDance
             frames = 0;
             lastTick = Clock.Now;
             fpsStamp = lastTick;
+            danceStart = lastTick;
+            beatLogStamp = lastTick;
             if (!ticking) { CompositionTarget.Rendering += OnRendering; ticking = true; }
             note = Msg.None;
             SetState(DanceState.Running);
             if (!reload) StartAudio();
             if (NeedsReload) ScheduleReload();
-            Log.Write("打篮球动作：" + (choreo.Clip == null ? "手写动作（没有动作数据）" : "动作数据 " + choreo.Clip.Duration.ToString("0.0") + " 秒"));
-            Log.Write((reload ? "重新排队：" : "开始：") + "跳舞 " + dancerCount + " 个，留在原位 " + bystanders + " 个；桌面图标 " + DesktopCount + " 个，补位 " + GuestCount + " 个，模式 " + DanceModes.LogName(mode) + "，" + curtainNote +
+            Log.Write("动作：" + (motionPreset == MotionPreset.Pose ? "AI 姿势秀" : "打篮球") + "，" +
+                      (choreo.Clip == null ? "手写动作（没有动作数据）" : "动作数据 " + choreo.Clip.Duration.ToString("0.0") + " 秒"));
+            Log.Write((reload ? "重新排队：" : "开始：") + "跳舞 " + dancerCount + " 个，留在原位 " + bystanders + " 个；桌面图标 " + DesktopCount + " 个，补位 " + GuestCount + " 个，模式 " + DanceModes.LogName(mode) + "，动作 " + (motionPreset == MotionPreset.Pose ? "AI 姿势秀" : "打篮球") + "，" + curtainNote +
                       "，图标位置" + (res.PositionsFromShell ? "来自资源管理器" : "未知（从默认网格出发）"));
         }
 
@@ -412,11 +419,11 @@ namespace DesktopDance
             int target = targetCount;
             int token = ++prepareToken;                  // 还没读完的上一次重排作废
             reloading = false;
-            if (!NeedsReload) { Changed?.Invoke(); return; }
+            if (!NeedsReload) { reloadByIcons = false; Changed?.Invoke(); return; }
             reloadForced = false;
             reloading = true;
             Changed?.Invoke();
-            Log.Write("数量改为 " + target + "，重新排队");
+            Log.Write(reloadByIcons ? "重新读取桌面图标，重新排队" : "数量改为 " + target + "，重新排队");
             LoadAsync(target, ballName, token, true);
         }
 
@@ -426,6 +433,37 @@ namespace DesktopDance
             staleStage = null;
             if (w == null) return;
             try { w.Close(); } catch (Exception ex) { Log.Write("关旧舞台窗口出错：" + ex.Message); }
+        }
+
+        /// <summary>
+        /// 「更新图标」：重新读一遍桌面上现在有哪些图标（新加的带上，删掉的去掉）。
+        /// 跳舞中：马上换上新的一批，节拍不中断；暂停中：记下来，继续跳的时候换；
+        /// 没在跳：只重新数一遍桌面图标、刷新篮球下拉（下次开始本来就会重新读）。
+        /// </summary>
+        public void RefreshIcons()
+        {
+            if (State == DanceState.Preparing) return;
+            if (State == DanceState.Running)
+            {
+                reloadForced = true;
+                reloadByIcons = true;
+                ScheduleReload();
+                Log.Write("更新图标：重新读取桌面，马上换上新的一批");
+                Changed?.Invoke();
+                return;
+            }
+            if (State == DanceState.Paused)
+            {
+                reloadForced = true;
+                reloadByIcons = true;
+                note = new Msg("已记下：点「继续」时换成最新的图标", "Noted: the newest icons are used when you resume");
+                Log.Write("更新图标：暂停中，继续跳时生效");
+                Changed?.Invoke();
+                return;
+            }
+            if (State != DanceState.Idle) return;         // 正在回到原位：等它收完，别插队
+            Log.Write("更新图标：重新数一遍桌面图标");
+            RefreshCatalog();
         }
 
         /// <summary>正常停止：图标飞回原位后撤掉舞台。animated=false 时立刻撤。</summary>
@@ -458,6 +496,7 @@ namespace DesktopDance
             reloadTimer?.Stop();
             reloadForced = false;
             reloading = false;
+            reloadByIcons = false;
             StageWindow? w = stage;
             stage = null;
             if (w != null)
@@ -703,6 +742,16 @@ namespace DesktopDance
                 Fps = newFps;
                 // 每秒刷新一次状态文字（有没有听到声音、BPM 都会变）
                 if (changed || State == DanceState.Running) Changed?.Invoke();
+
+                // 运行心跳：跳着的时候每 15 秒写一行。程序万一被外部结束（关终端、任务管理器、
+                // 安全软件），日志最后一行就是它活着的最后时刻，而且不会有「退出」和「出错」行——
+                // 凭这个就能分清是「自己关掉的」还是「被别人杀掉的」。
+                if (now - beatLogStamp >= 15)
+                {
+                    beatLogStamp = now;
+                    long mb = Environment.WorkingSet / (1024 * 1024);
+                    Log.Write("运行心跳：已跳 " + (now - danceStart).ToString("0") + " 秒 · " + Fps + " 帧/秒 · 内存 " + mb + " MB");
+                }
             }
 
             Pose[] poses;
@@ -790,7 +839,9 @@ namespace DesktopDance
                         parts.Add(bystanders > 0
                             ? L.T(dancerCount + " 个图标在跳，其余 " + bystanders + " 个留在原位", dancerCount + " icons dancing, the other " + bystanders + " stay in place")
                             : L.T("桌面图标 " + DesktopCount + " + 补位 " + GuestCount, "Desktop icons " + DesktopCount + " + borrowed " + GuestCount));
-                        if (reloading) parts.Add(L.T("正在按新的数量重新排队…", "Rearranging for the new number…"));
+                        if (reloading) parts.Add(reloadByIcons
+                            ? L.T("正在重新读取桌面图标…", "Re-reading desktop icons…")
+                            : L.T("正在按新的数量重新排队…", "Rearranging for the new number…"));
                         parts.Add(audioNote.Text + " · " + Bpm + " BPM · " + Fps + " fps");
                         if (mode == DanceMode.Figure && CurrentPoseName.Length > 0)
                             parts.Add(L.T("当前姿势：" + CurrentPoseName + "（" + (CurrentPoseIndex + 1) + "/" + PoseCount + "）",

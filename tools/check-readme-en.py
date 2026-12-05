@@ -2,7 +2,7 @@
 """英文说明（README.md，GitHub 首页）里不许混进中文。每次推送由 GitHub 自动跑，也可以手动运行：
     python3 tools/check-readme-en.py
 检查两件事：
-1. 正文里不能有中文字。例外只有两处：最上面切换语言的那一行，和原作的名字「桌面蹦迪」。
+1. 正文里不能有中文字。例外只有三处：最上面切换语言的那一行、原作的名字「桌面蹦迪」、以及窗口标题「desktopdance-拍片哥版」（那是产品名，用户屏幕上看到的就是这几个字）。
 2. docs/ 里凡是有英文版的图（文件名带 -en），英文说明必须用英文版，不能用中文版。
 """
 import os, re, sys
@@ -10,7 +10,7 @@ import os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 path = os.path.join(root, "README.md")
 text = open(path, encoding="utf-8").read()
-ALLOWED = ["[中文](README.zh-CN.md)", "桌面蹦迪"]
+ALLOWED = ["[中文](README.zh-CN.md)", "桌面蹦迪", "desktopdance-拍片哥版", "拍片哥版"]
 cjk = re.compile(r"[　-〿㐀-鿿＀-￯]")
 problems = []
 
