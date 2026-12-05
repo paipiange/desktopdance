@@ -141,7 +141,7 @@ namespace DesktopDance
                 rep.Soft(d > 0.002, "跳舞时的画面和开始前不一样（工作区里 " + (d * 100).ToString("0.00") + "% 的像素变了；一点没变说明舞台没露出来）");
             }
 
-            await RowMode();
+            await RowMotion();
             // await RowAutoSwitch();   // 自动切换测试已注释（只剩一个模式）
             await RowBall();
             await RowFollowMusicSpeedAmp();
@@ -255,23 +255,20 @@ namespace DesktopDance
             return await WaitUntil(took, wait);
         }
 
-        async Task RowMode()
+        async Task RowMotion()
         {
-            rep.Line("-- 模式 --");
-            int shotNo = 3;
-            for (int i = 0; i < DanceModes.All.Length; i++)
-            {
-                DanceMode m = DanceModes.All[i];
-                if (m == DanceMode.Figure) continue;
-                ui.Mode.SelectedIndex = i;
-                await Task.Delay(2600);
-                rep.Check(c.Mode == m && c.State == DanceState.Running, "「模式」选「" + DanceModes.LogName(m) + "」：后台换成了这个模式，还在跳（" + c.Fps + " fps）");
-                Shot(shotNo + "-" + m.ToString().ToLowerInvariant() + ".png");
-                shotNo++;
-            }
-            ui.Mode.SelectedIndex = Array.IndexOf(DanceModes.All, DanceMode.Figure);
-            await Task.Delay(1200);
-            rep.Check(c.Mode == DanceMode.Figure, "「模式」选回「打篮球」：后台换回来了");
+            rep.Line("-- 动作 --");
+            // 下拉顺序固定：0 = AI 姿势秀，1 = 打篮球（见 Panel.MotionOrder）。
+            // 这里以前测的是「模式」下拉；模式只剩 Figure 之后，改成测「动作」切换。
+            ui.Mode.SelectedIndex = 1;
+            bool toBasket = await WaitUntil(() => c.Motion == MotionPreset.Basket && c.State == DanceState.Running, 20);
+            rep.Check(toBasket, "「动作」切到「打篮球」：后台换成运球动作，还在跳（" + c.Fps + " fps）");
+            Shot("3-basketball.png");
+
+            ui.Mode.SelectedIndex = 0;
+            bool toPose = await WaitUntil(() => c.Motion == MotionPreset.Pose && c.State == DanceState.Running, 20);
+            rep.Check(toPose, "「动作」切回「AI 姿势秀」：后台换回姿势秀，还在跳（" + c.Fps + " fps）");
+            Shot("4-poses.png");
         }
 
         /* 自动切换：只剩「打篮球」一个模式，已注释
@@ -387,7 +384,6 @@ namespace DesktopDance
                       "「幅度」从最左拖到最右（律动模式下量）：图标的动作真的变大了（平均摆动范围 " + m1.ToString("0.0") + " 点 → " + m2.ToString("0.0") + " 点）");
             Shot("6-groove-amp-max.png");
             ui.Amp.Value = 1;
-            ui.Mode.SelectedIndex = Array.IndexOf(DanceModes.All, DanceMode.Figure);
             await Task.Delay(1200);
 
             if (was)
@@ -421,9 +417,11 @@ namespace DesktopDance
             ui.Language.SelectedIndex = other == Lang.Zh ? 0 : 1;
             await Task.Delay(1500);
             rep.Check(L.Current == other && c.State == DanceState.Running && c.Fps > 0, "「语言」选" + (other == Lang.Zh ? "中文" : " English") + "：换过去了，还在跳（" + c.Fps + " fps）");
+            string motionNow = (ui.Mode.SelectedItem as string) ?? "";
+            bool motionOk = motionNow == L.T("AI 姿势秀", "AI poses") || motionNow == L.T("打篮球", "Basketball");
             rep.Check(Txt(ui.Pause.Content) == (other == Lang.Zh ? "暂停" : "Pause") && Txt(ui.Restore.Content) == (other == Lang.Zh ? "恢复桌面" : "Restore")
-                      && ui.Status.Text.Contains(other == Lang.Zh ? "跳舞中" : "Dancing") && (ui.Mode.SelectedItem as string ?? "") == (other == Lang.Zh ? "打篮球" : "Basketball"),
-                      "换语言后：按钮、模式名、状态文字都换成了" + (other == Lang.Zh ? "中文" : "英文"));
+                      && ui.Status.Text.Contains(other == Lang.Zh ? "跳舞中" : "Dancing") && motionOk,
+                      "换语言后：按钮、动作名、状态文字都换成了" + (other == Lang.Zh ? "中文" : "英文"));
             rep.Note("换语言后的状态文字：" + OneLine(ui.Status.Text));
             Shot("8-language-switched.png");
             ui.Language.SelectedIndex = original == Lang.Zh ? 0 : 1;
