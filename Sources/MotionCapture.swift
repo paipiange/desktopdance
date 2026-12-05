@@ -10,10 +10,16 @@ struct MotionFile: Codable {
         var j: [String: [Double]]     // 关节名 -> [x, y, 置信度]
         var ball: [Double]?           // [x, y, 半径, 置信度]
     }
+    struct PoseSeg: Codable {
+        var name: String
+        var start: Double
+        var end: Double
+    }
     var fps: Double
     var aspect: Double                // 画面宽 / 高
     var cuts: [Double]? = nil         // 镜头切换的时刻（新镜头第一帧的 t）
     var frames: [Frame]
+    var poses: [PoseSeg]? = nil       // 姿势分段标注（可选，供控制窗口显示「当前姿势」）
 }
 
 enum Joint: Int, CaseIterable {
@@ -279,6 +285,7 @@ final class MotionClip {
     private var ballTrack: [CGPoint] = []
     private var ballVisible: [F] = []             // 0...1
     private var cutFrames: [Int] = []             // 每个镜头的第一帧（不含第 0 帧）
+    private let poseSegs: [(start: Double, end: Double, name: String)]   // 姿势分段（秒）
     private(set) var maxAbsX: F = 0.5
     private(set) var maxY: F = 1.0
     private(set) var maxRootX: F = 0          // 整个人左右走位的最大幅度
@@ -470,6 +477,7 @@ final class MotionClip {
         maxAbsX = pct(absX, 0.97) + 0.08
         maxLocalX = pct(localX, 0.97) + 0.08
         maxRootX = rx
+        poseSegs = (file.poses ?? []).map { (start: $0.start, end: $0.end, name: $0.name) }
     }
 
     typealias Sample = (joints: [CGPoint], ball: CGPoint, ballAlpha: F)
@@ -502,5 +510,32 @@ final class MotionClip {
             return blend(cur, frame(0), smooth(F((t - (duration - 0.2)) / 0.2)))
         }
         return cur
+    }
+
+    // MARK: - 姿势分段查询（供控制窗口显示「当前姿势」）
+
+    var poseCount: Int { poseSegs.count }
+
+    /// t 秒时是第几个姿势（从 0 起）；没有分段标注时是 -1。
+    func poseIndex(at time: Double) -> Int {
+        guard !poseSegs.isEmpty else { return -1 }
+        var t = time.truncatingRemainder(dividingBy: duration)
+        if t < 0 { t += duration }
+        for (i, seg) in poseSegs.enumerated() where t >= seg.start && t < seg.end { return i }
+        return poseSegs.count - 1
+    }
+
+    /// t 秒时的姿势名；没有分段标注时是 nil。
+    func poseName(at time: Double) -> String? {
+        let i = poseIndex(at: time)
+        return i >= 0 ? poseSegs[i].name : nil
+    }
+
+    /// t 秒所属姿势的关节（取该姿势中点的稳定姿态，供画预览骨架 / 缩略图对应）。
+    func poseJoints(at time: Double) -> [CGPoint]? {
+        let i = poseIndex(at: time)
+        guard i >= 0 else { return nil }
+        let seg = poseSegs[i]
+        return sample((seg.start + seg.end) / 2).joints
     }
 }

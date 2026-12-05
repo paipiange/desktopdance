@@ -82,6 +82,13 @@ final class DanceController: NSObject {
     var guestCount: Int { items.filter { $0.isGuest }.count }
     private(set) var bystanders: [DancerItem] = []     // 桌面图标比「数量」多时，多出来的：画在原位不动
 
+    /// 当前姿势名 / 序号 / 总数（打篮球模式、动作数据带分段标注时有值）。
+    var currentPoseName: String { choreo.currentPoseName ?? "" }
+    var currentPoseIndex: Int { choreo.currentPoseIndex }
+    var poseCount: Int { choreo.poseCount }
+    /// 当前姿势的关节（供控制窗口画预览骨架）。
+    var currentPoseJoints: [CGPoint]? { choreo.currentPoseJoints }
+
     // MARK: - 开始
 
     func start() {
@@ -572,6 +579,10 @@ final class DanceController: NSObject {
                 ? T("桌面图标 \(desktopCount) + 补位 \(guestCount)", "Desktop icons \(desktopCount) + borrowed \(guestCount)")
                 : T("\(items.count) 个图标在跳，其余 \(bystanders.count) 个留在原位", "\(items.count) icons dancing, the other \(bystanders.count) stay in place"))
             parts.append("\(audioNote) · \(bpm) BPM · \(fps) fps")
+            if mode == .figure && !currentPoseName.isEmpty {
+                parts.append(T("当前姿势：\(currentPoseName)（\(currentPoseIndex + 1)/\(poseCount)）",
+                               "Current pose: \(currentPoseName) (\(currentPoseIndex + 1)/\(poseCount))"))
+            }
             if mode == .figure, abs(tempoRate - 1) > 0.02 { parts.append(String(format: T("跟着音乐：动作速度 %.2f 倍", "Following the music: speed ×%.2f"), tempoRate)) }
             if sysAudio.running && !sysAudio.hearing {
                 parts.append(T("现在没听到声音，先按内置节拍跳。电脑一放歌就会自动跟上", "No sound right now, so it is dancing to the built-in beat. It will follow as soon as music plays"))

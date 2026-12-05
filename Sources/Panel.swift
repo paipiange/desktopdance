@@ -20,6 +20,11 @@ final class PanelController: NSObject, NSWindowDelegate {
     private static let hideKey = "hidePanelFromCapture"
     private let status = NSTextField(wrappingLabelWithString: "")
     private let langPop = NSPopUpButton()
+    // 姿势预览：当前姿势名 + ai-pose-gallery 线稿缩略图
+    private let poseCaption = NSTextField(labelWithString: "")
+    private let poseImage = NSImageView()
+    private let aboutBtn = NSButton(title: "关于", target: nil, action: nil)
+    private let updateBtn = NSButton(title: "更新", target: nil, action: nil)
     /// 换了语言之后要做的事（菜单栏也要跟着换）
     var onLanguageChange: (() -> Void)?
 
@@ -28,6 +33,10 @@ final class PanelController: NSObject, NSWindowDelegate {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 330, height: 400),
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         super.init()
+        // 预览图固定大小，只在 init 里加一次约束（build 会因换语言而多次调用）
+        poseImage.translatesAutoresizingMaskIntoConstraints = false
+        poseImage.widthAnchor.constraint(equalToConstant: 120).isActive = true
+        poseImage.heightAnchor.constraint(equalToConstant: 160).isActive = true
         window.isReleasedWhenClosed = false
         window.level = .floating
         window.delegate = self
@@ -70,6 +79,14 @@ final class PanelController: NSObject, NSWindowDelegate {
         langPop.target = self; langPop.action = #selector(onLanguage)
         langPop.controlSize = .small
         langPop.font = .systemFont(ofSize: 11)
+        aboutBtn.target = self; aboutBtn.action = #selector(onAbout)
+        aboutBtn.bezelStyle = .rounded
+        updateBtn.target = self; updateBtn.action = #selector(onUpdate)
+        updateBtn.bezelStyle = .rounded
+        poseCaption.font = .systemFont(ofSize: 11, weight: .semibold)
+        poseCaption.textColor = .labelColor
+        poseCaption.preferredMaxLayoutWidth = 298
+        poseImage.imageScaling = .scaleProportionallyUpOrDown
         modePop.removeAllItems()
 
         for (b, sel) in [(startBtn, #selector(onStart)), (pauseBtn, #selector(onPause)), (restoreBtn, #selector(onRestore))] {
@@ -108,7 +125,9 @@ final class PanelController: NSObject, NSWindowDelegate {
             row([caption(T("幅度", "Size")), ampSlider]),
             row([caption(T("数量", "Number")), countSlider, countLabel, labelChk]),
             hideChk,
-            row([caption(T("语言", "Language")), langPop]),
+            row([caption(T("语言", "Language")), langPop, aboutBtn, updateBtn]),
+            poseCaption,
+            poseImage,
             hint,
             status,
         ])
@@ -157,6 +176,70 @@ final class PanelController: NSObject, NSWindowDelegate {
         if Int(countSlider.doubleValue.rounded()) != c.targetCount { countSlider.doubleValue = Double(c.targetCount) }
         countLabel.stringValue = "\(c.targetCount)"
         status.stringValue = c.statusText
+        refreshPosePreview()
+    }
+
+    /// 更新姿势预览：当前姿势名 + 对应的 ai-pose-gallery 线稿缩略图。
+    private func refreshPosePreview() {
+        let name = c.currentPoseName
+        poseCaption.stringValue = name.isEmpty ? T("（当前姿势预览）", "(current pose preview)") : name
+        let idx = c.currentPoseIndex
+        poseImage.image = (idx >= 0 && idx < c.poseCount) ? loadPoseThumb(index: idx) : nil
+    }
+
+    /// 按姿势索引读取嵌进 app 的线稿缩略图（build 时拷进 Resources/pose-thumbs/）。
+    private func loadPoseThumb(index: Int) -> NSImage? {
+        let name = String(format: "pose_%02d", index)
+        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "pose-thumbs") else { return nil }
+        return NSImage(contentsOf: url)
+    }
+
+    /// 「关于」：灵感来源、版本、仓库地址。
+    @objc private func onAbout() {
+        let ver = Updater.currentVersion
+        let alert = NSAlert()
+        alert.messageText = T("桌面图标跳舞 · DesktopDance", "DesktopDance")
+        alert.informativeText = T(
+            "灵感来源：\n· DesktopDance（原程序）\n  https://github.com/jiafufang63-cpu/DesktopDance\n· ai-pose-gallery-zh（AI 姿势库）\n  https://github.com/paipiange/ai-pose-gallery-zh\n\n本仓库：\nhttps://github.com/paipiange/desktopdance\n\n版本：\(ver)",
+            "Credits:\n· DesktopDance (original)\n  https://github.com/jiafufang63-cpu/DesktopDance\n· ai-pose-gallery-zh (AI pose gallery)\n  https://github.com/paipiange/ai-pose-gallery-zh\n\nRepository:\nhttps://github.com/paipiange/desktopdance\n\nVersion: \(ver)")
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
+    /// 「更新」：查 GitHub Releases，有新版本时提示并打开下载页。
+    @objc private func onUpdate() {
+        updateBtn.isEnabled = false
+        let cur = Updater.currentVersion
+        Task {
+            let latest = await Updater.latest()
+            await MainActor.run {
+                self.updateBtn.isEnabled = true
+                guard let latest else {
+                    let a = NSAlert()
+                    a.messageText = T("检查更新失败", "Could not check for updates")
+                    a.informativeText = T("可能网络不通；如果仓库还是私有的，请到 GitHub 下载页手动更新。",
+                                          "Network issue, or the repo is still private — use the GitHub downloads page instead.")
+                    a.addButton(withTitle: "OK")
+                    a.runModal()
+                    return
+                }
+                if latest.version == cur || latest.version == "v" + cur {
+                    let a = NSAlert()
+                    a.messageText = T("已经是最新版本（\(cur)）", "You are up to date (\(cur))")
+                    a.addButton(withTitle: "OK")
+                    a.runModal()
+                    return
+                }
+                let a = NSAlert()
+                a.messageText = T("发现新版本 \(latest.version)（当前 \(cur)）", "New version \(latest.version) (current \(cur))")
+                a.informativeText = T("点击「去下载」打开 GitHub Releases 页面手动下载更新。", "Click Download to open the GitHub Releases page.")
+                a.addButton(withTitle: T("去下载", "Download"))
+                a.addButton(withTitle: T("取消", "Cancel"))
+                if a.runModal() == .alertFirstButtonReturn {
+                    Updater.openReleases()
+                }
+            }
+        }
     }
 
     private func reloadBallMenu() {

@@ -287,6 +287,13 @@ final class Choreographer {
     var clipRate: Double = 1
     private var clipTime: Double = 0
 
+    /// 当前播放到的姿势名 / 序号 / 总数（没有动作数据或分段标注时为空 / -1 / 0）。
+    var currentPoseName: String? { clip?.poseName(at: clipTime) }
+    var currentPoseIndex: Int { clip?.poseIndex(at: clipTime) ?? -1 }
+    var poseCount: Int { clip?.poseCount ?? 0 }
+    /// 当前姿势的关节（供画预览骨架 / 缩略图对应；没有动作数据时为空）。
+    var currentPoseJoints: [CGPoint]? { clip?.poseJoints(at: clipTime) }
+
     private func skeleton(from s: MotionClip.Sample) -> Skeleton {
         func j(_ k: Joint) -> CGPoint { s.joints[k.rawValue] }
         let neck = j(.neck), hip = j(.root)
