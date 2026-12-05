@@ -33,7 +33,7 @@
 
 点上面的按钮会打开本仓库的 Releases 页面（也可以走最上面那个夸克网盘直链），都不用注册、不用登录。
 
-> **目前 Release 里只有 Windows 版（`DesktopDance.exe`）。** Mac 版还需要在 macOS 上自己构建，步骤见[从源码构建](#从源码构建mac)。
+> **Release 里两个版本都有：Mac 版 `DesktopDance-mac.zip`（Apple 芯片和 Intel 通用）、Windows 版 `DesktopDance.exe`。** 选自己电脑对应的那个下载就行。
 
 - **不知道自己是哪种电脑？** 屏幕左上角有苹果图标的是 Mac；屏幕下方有四个小方块图标的是 Windows。
 - **Mac** 需要系统是 macOS 14.2 或更新。查看方法：点屏幕左上角的苹果图标 → 「关于本机」。

@@ -33,7 +33,7 @@ Click **Start** and your files and app icons assemble into a little figure that 
 
 The buttons open this repository's Releases page (or use the Quark link above). No sign-up, no login either way.
 
-> **The current release only contains the Windows build (`DesktopDance.exe`).** The Mac app still has to be built on macOS; see [Build from source](#build-from-source-mac).
+> **The release contains both builds: `DesktopDance-mac.zip` for Mac (Apple silicon and Intel) and `DesktopDance.exe` for Windows.** Download the one that matches your computer.
 
 - **Not sure which computer you have?** An Apple logo in the top-left corner of the screen means Mac; a four-square logo at the bottom of the screen means Windows.
 - **Mac** needs macOS 14.2 or later. To check: click the Apple logo in the top-left corner → "About This Mac".
